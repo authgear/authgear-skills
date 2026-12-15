@@ -1,0 +1,15 @@
+{
+  "name": "authgear-skills",
+  "description": "The Authgear plugin: the Authgear MCP server and the Authgear skills.",
+  "owner": {
+    "name": "Authgear",
+    "url": "https://www.authgear.com"
+  },
+  "plugins": [
+    {
+      "name": "authgear",
+      "source": "./",
+      "description": "Connect your agent to Authgear to change your projects' settings, and add Authgear to your app with the Authgear skills."
+    }
+  ]
+}
