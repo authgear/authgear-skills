@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pick a layout, then fine-tune</title>
+  <link rel="icon" href="data:," />
+  <style>
+    :root {
+      --page: #f4f6f8;
+      --ink: #1d2433;
+      --muted: #6d7585;
+      --line: #e6e8ee;
+      --accent: #6d5efc;
+      --accent-soft: #f3f1ff;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--page);
+    }
+    button { font: inherit; }
+    .top {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 28px 0;
+    }
+    .top-left, .top-right { display: flex; align-items: center; gap: 10px; }
+    .top-right { justify-content: flex-end; }
+    .pill { border: 0; background: #ece8ff; color: #5b4de0; border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 650; }
+    .ghost, .quiet { border: 0; background: transparent; color: #4b5160; cursor: pointer; }
+    .primary { border: 0; background: #171a22; color: white; border-radius: 10px; padding: 8px 12px; cursor: pointer; }
+    h1 { margin: 0; font-size: 15px; font-weight: 650; }
+    .wrap { padding: 18px 28px 36px; }
+    .pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+    .choice {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      text-align: center;
+    }
+    .choice .shot {
+      display: block;
+      height: 340px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: white;
+      box-shadow: 0 10px 28px rgba(28, 39, 64, 0.08);
+    }
+    .choice:hover .shot, .choice:focus-visible .shot { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .choice .label { display: block; margin-top: 12px; font-size: 15px; font-weight: 700; }
+    .tune { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 18px; align-items: start; }
+    .stage, .panel { background: white; border-radius: 22px; box-shadow: 0 10px 28px rgba(28, 39, 64, 0.08); }
+    .stage { height: min(680px, calc(100vh - 110px)); padding: 18px; }
+    .stage .auth { height: 100%; font-size: 15px; border-radius: 12px; }
+    .panel { padding: 16px; }
+    .auth {
+      height: 100%;
+      display: grid;
+      overflow: hidden;
+      background: var(--canvas);
+      position: relative;
+      font-family: var(--body-font);
+      font-size: 10px;
+    }
+    .auth[data-layout="left"], .auth[data-layout="right"] { grid-template-columns: 1.05fr 0.95fr; background: white; }
+    .auth[data-layout="right"] .art { order: 2; }
+    .art {
+      position: relative;
+      min-width: 0;
+      background:
+        var(--photo) center/cover no-repeat,
+        var(--primary);
+      color: white;
+    }
+    .auth[data-layout="center"] .art { position: absolute; inset: 0; }
+    .art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .auth[data-photo="yes"] .art svg { display: none; }
+    .form {
+      min-width: 0;
+      background: white;
+      color: #1d2433;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: stretch;
+      text-align: center;
+    }
+    .auth[data-layout="center"] .form {
+      position: relative;
+      z-index: 1;
+      width: min(23em, 62%);
+      margin: auto;
+      border-radius: 1.8em;
+      box-shadow: 0 16px 40px rgba(20, 34, 69, 0.12);
+    }
+    .auth[data-density="loose"] .form { padding: 2.8em 2.2em; gap: 0.8em; }
+    .auth[data-density="standard"] .form { padding: 2em 1.8em; gap: 0.6em; }
+    .auth[data-density="compact"] .form { padding: 1.4em 1.2em; gap: 0.4em; }
+    .auth[data-layout="left"] .form, .auth[data-layout="right"] .form { padding-inline: max(1.8em, 12%); }
+    .auth[data-scheme="dark"] .form { background: #171c27; color: #f5f7fb; }
+    .logo { height: 3.4em; display: flex; justify-content: center; align-items: center; }
+    .logo img { height: 3.4em; max-width: 100%; width: auto; object-fit: contain; }
+    .auth[data-scheme="dark"] .logo img.auto-light { filter: brightness(0) invert(1); }
+    .mark {
+      width: 3.4em; height: 3.4em; border-radius: 1em;
+      display: grid; place-items: center; background: var(--primary); color: var(--on-primary); font-weight: 750;
+    }
+    .form h2 { margin: 0.2em 0 0; font-size: 1.6em; font-family: var(--heading-font); }
+    .sub, .fine { margin: 0; color: #8b93a3; font-size: 1em; }
+    /* Mirrors the built identify screen: a full-width button per provider, an "or" rule, Email / Phone tabs, one field. */
+    .socials { display: grid; gap: 0.4em; }
+    .social { font-weight: 600; }
+    .or { display: flex; align-items: center; gap: 0.6em; color: #8b93a3; font-size: 0.9em; }
+    .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid #e4e7ee; }
+    .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.2em; padding: 0.2em; background: #eef1f6; border-radius: var(--radius); }
+    .tab { padding: 0.4em; border-radius: var(--radius); color: #667085; font-weight: 600; font-size: 0.95em; cursor: pointer; }
+    .tab.on { background: white; color: #1f2633; box-shadow: 0 1px 3px rgba(20, 34, 69, 0.12); }
+    .field-label { text-align: left; color: #667085; font-weight: 550; font-size: 0.9em; margin-bottom: -0.3em; }
+    .phone { display: flex; gap: 0.4em; }
+    .phone .field:first-child { flex: none; }
+    .phone .field:last-child { flex: 1; min-width: 0; }
+    .social, .field, .btn { border-radius: var(--radius); }
+    .social, .field {
+      border: 1px solid #e4e7ee;
+      background: white;
+      color: #526074;
+      font-size: 1em;
+      padding: 0.5em 0.7em;
+    }
+    .field { text-align: left; }
+    .btn { border: 0; background: var(--primary); color: var(--on-primary); font-weight: 700; padding: 0.7em 0.8em; font-size: 1.1em; }
+    .auth[data-scheme="dark"] .social,
+    .auth[data-scheme="dark"] .field { background: #10141c; border-color: #31384a; color: #d5dbe8; }
+    .auth[data-scheme="dark"] .or::before, .auth[data-scheme="dark"] .or::after { border-color: #31384a; }
+    .auth[data-scheme="dark"] .tabs { background: #10141c; }
+    .auth[data-scheme="dark"] .tab.on { background: #252c3b; color: #f5f7fb; }
+    .group { margin-bottom: 14px; }
+    .group p { margin: 0 0 8px; color: #667085; font-size: 13px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { border: 1px solid #eceef3; background: #f7f7fb; color: #4b5160; border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+    .chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: #4d3fdb; }
+    .actions { display: flex; justify-content: space-between; }
+    .toast {
+      position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+      width: min(420px, calc(100% - 32px)); display: none; white-space: pre-wrap;
+      background: #171a22; color: white; border-radius: 12px; padding: 12px 14px; font-size: 12px;
+    }
+    @media (max-width: 900px) {
+      .pick, .tune, .top { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="top-left">
+      <span class="pill" id="step-label"></span>
+      <button class="ghost" id="back" hidden></button>
+    </div>
+    <h1 id="heading"></h1>
+    <div class="top-right"><button class="primary" id="use" hidden></button></div>
+  </header>
+  <main class="wrap">
+    <section class="pick" id="pick"></section>
+    <section class="tune" id="tune" hidden>
+      <div class="stage" id="stage"></div>
+      <aside class="panel">
+        <div class="group"><p data-ui="roundness"></p><div class="chips" data-key="roundness"><button class="chip" data-value="small"></button><button class="chip" data-value="medium"></button><button class="chip" data-value="large"></button></div></div>
+        <div class="group"><p data-ui="density"></p><div class="chips" data-key="density"><button class="chip" data-value="loose"></button><button class="chip" data-value="standard"></button><button class="chip" data-value="compact"></button></div></div>
+        <div class="group"><p data-ui="headingFont"></p><div class="chips font-chips" data-key="headingFont"></div></div>
+        <div class="group"><p data-ui="bodyFont"></p><div class="chips font-chips" data-key="bodyFont"></div></div>
+        <div class="group"><p data-ui="colorScheme"></p><div class="chips" data-key="colorScheme"><button class="chip" data-value="auto"></button><button class="chip" data-value="light"></button><button class="chip" data-value="dark"></button></div></div>
+        <div class="actions"><button class="quiet" id="reset"></button><button class="primary" id="done"></button></div>
+      </aside>
+    </section>
+  </main>
+  <div class="toast" id="toast"></div>
+  <script>
+    const BRAND = {
+      name: "Bus coming soon",
+      mark: "B",
+      logoSrc: "",
+      logoDarkSrc: "", // a light version of the logo for dark mode; empty turns logoSrc white
+      photoSrc: "",
+      primary: "#163a86",
+      onPrimary: "#ffffff",
+      canvas: "#e7f0fb",
+      title: "Sign in or sign up",
+      subtitle: "Continue with your account",
+      // One full-width button per OAuth provider in the config, in its order; [] when there is none.
+      socials: ["Google"],
+      continueWith: "Continue with {provider}",
+      // One entry per login ID the identify step offers (email, phone, username), in that order. Two or more show as
+      // tabs, as the built UI does; one shows its field alone. A phone entry shows its default country before the number.
+      loginIds: [
+        { tab: "Email", label: "Email", placeholder: "you@example.com" },
+        { tab: "Phone", label: "Phone number", placeholder: "9123 4567", country: "+852" }
+      ],
+      submit: "Continue",
+      footer: "Forgot password?",
+      or: "or",
+      artSvg: "",
+      fonts: [
+        { name: "System", family: "system-ui, sans-serif" },
+        { name: "Inter" },
+        { name: "Source Serif 4" },
+        { name: "Nunito" }
+      ]
+    };
+    // The picker's own labels. Translate them into the user's language; keep the keys and data-value codes in English.
+    const UI = {
+      pickStep: "Step 1  Pick a layout",
+      pickHeading: "Click the layout closest to what you want",
+      tuneStep: "Step 2  Fine-tune it",
+      tuneHeading: "Your layout",
+      back: "← Pick another layout",
+      use: "✓ Use this",
+      layouts: { center: "Center", left: "Left", right: "Right" },
+      roundness: "Roundness",
+      density: "Density",
+      headingFont: "Heading font",
+      bodyFont: "Body font",
+      colorScheme: "Appearance",
+      values: {
+        small: "Small", medium: "Medium", large: "Large",
+        loose: "Loose", standard: "Standard", compact: "Compact",
+        auto: "Auto (device)", light: "Light", dark: "Dark"
+      },
+      reset: "Reset",
+      done: "Done",
+      saved: "Saved. Go back to the chat and say you're done.",
+      copied: "Copied. Paste it back into the chat."
+    };
+    const state = { layout: "", roundness: "medium", density: "standard", headingFont: BRAND.fonts[0].name, bodyFont: BRAND.fonts[0].name, colorScheme: "auto" };
+    const defaults = { ...state };
+    let previewTab = 0; // which login ID tab the preview shows; not part of the design
+    const radii = { small: "4px", medium: "8px", large: "999px" };
+    const deviceDark = matchMedia("(prefers-color-scheme: dark)");
+    // artSvg is filled from the user's logo. Leave it empty when there is no logo. Do not draw unrelated circles.
+
+    function fontFamily(name) {
+      const font = BRAND.fonts.find((f) => f.name === name);
+      return font && font.family ? font.family : `'${name}', sans-serif`;
+    }
+
+    function preview(layout) {
+      // "auto" follows the device, as the built UI will (prefers-color-scheme).
+      const scheme = state.colorScheme === "auto" ? (deviceDark.matches ? "dark" : "light") : state.colorScheme;
+      const dark = scheme === "dark";
+      const logoSrc = dark && BRAND.logoDarkSrc ? BRAND.logoDarkSrc : BRAND.logoSrc;
+      const autoLight = dark && !BRAND.logoDarkSrc ? ' class="auto-light"' : "";
+      const logo = logoSrc ? `<img src="${logoSrc}"${autoLight} alt="${BRAND.name}" />` : `<span class="mark">${BRAND.mark}</span>`;
+      const socials = BRAND.socials.map((name) => `<div class="social">${BRAND.continueWith.replace("{provider}", name)}</div>`).join("");
+      const ids = BRAND.loginIds;
+      const active = ids[Math.min(previewTab, ids.length - 1)];
+      const tabs = ids.length > 1
+        ? `<div class="tabs">${ids.map((id, i) => `<div class="tab${id === active ? " on" : ""}" data-tab="${i}">${id.tab}</div>`).join("")}</div>`
+        : "";
+      const input = active.country
+        ? `<div class="phone"><div class="field">${active.country} ▾</div><div class="field">${active.placeholder}</div></div>`
+        : `<div class="field">${active.placeholder}</div>`;
+      const fields = `${tabs}<div class="field-label">${active.label}</div>${input}`;
+      return `<div class="auth" data-layout="${layout}" data-density="${state.density}" data-scheme="${scheme}" data-photo="${BRAND.photoSrc ? "yes" : "no"}" style="--primary:${BRAND.primary};--on-primary:${BRAND.onPrimary};--canvas:${BRAND.canvas};--radius:${radii[state.roundness]};--heading-font:${fontFamily(state.headingFont)};--body-font:${fontFamily(state.bodyFont)};--photo:url('${BRAND.photoSrc || ""}')">
+        <div class="art">${BRAND.artSvg || ""}</div>
+        <div class="form">
+          <div class="logo">${logo}</div>
+          <h2>${BRAND.title}</h2>
+          <p class="sub">${BRAND.subtitle}</p>
+          ${socials ? `<div class="socials">${socials}</div><div class="or">${BRAND.or}</div>` : ""}
+          ${fields}
+          <div class="btn">${BRAND.submit}</div>
+          <div class="fine">${BRAND.footer}</div>
+        </div>
+      </div>`;
+    }
+
+    const remoteFonts = BRAND.fonts.filter((font) => !font.family);
+    if (remoteFonts.length) {
+      const fontLink = document.createElement("link");
+      fontLink.rel = "stylesheet";
+      fontLink.href = "https://fonts.googleapis.com/css2?" + remoteFonts.map((font) => `family=${font.name.replace(/ /g, "+")}:wght@400;700`).join("&") + "&display=swap";
+      document.head.appendChild(fontLink);
+    }
+    const fontChips = BRAND.fonts.map((font) => `<button class="chip" data-value="${font.name}" style="font-family:${fontFamily(font.name)}">${font.name}</button>`).join("");
+    document.querySelectorAll(".font-chips").forEach((chips) => { chips.innerHTML = fontChips; });
+
+    const pick = document.querySelector("#pick");
+    const labels = ["center", "left", "right"];
+    function renderPick() {
+      pick.innerHTML = labels.map((layout) => `<button class="choice" data-layout="${layout}"><span class="shot">${preview(layout)}</span><span class="label">${UI.layouts[layout]}</span></button>`).join("");
+    }
+    function renderTune() {
+      document.querySelector("#stage").innerHTML = preview(state.layout);
+      document.querySelectorAll(".chip").forEach((chip) => {
+        chip.setAttribute("aria-pressed", String(state[chip.parentElement.dataset.key] === chip.dataset.value));
+      });
+    }
+    function show(step) {
+      const tuning = step === "tune";
+      pick.hidden = tuning;
+      document.querySelector("#tune").hidden = !tuning;
+      document.querySelector("#back").hidden = !tuning;
+      document.querySelector("#use").hidden = !tuning;
+      document.querySelector("#step-label").textContent = tuning ? UI.tuneStep : UI.pickStep;
+      document.querySelector("#heading").textContent = tuning ? UI.tuneHeading : UI.pickHeading;
+      if (tuning) renderTune(); else renderPick();
+    }
+    pick.addEventListener("click", (event) => {
+      const choice = event.target.closest(".choice");
+      if (!choice) return;
+      state.layout = choice.dataset.layout;
+      show("tune");
+    });
+    document.querySelector("#back").onclick = () => show("pick");
+    document.querySelector("#stage").addEventListener("click", (event) => {
+      const tab = event.target.closest(".tab");
+      if (!tab) return;
+      previewTab = Number(tab.dataset.tab);
+      renderTune();
+    });
+    document.querySelector(".panel").onclick = (event) => {
+      const chip = event.target.closest(".chip");
+      if (!chip) return;
+      state[chip.parentElement.dataset.key] = chip.dataset.value;
+      renderTune();
+    };
+    document.querySelector("#reset").onclick = () => { const layout = state.layout; Object.assign(state, defaults, { layout }); renderTune(); };
+    // Served by picker-server.mjs: POST the choice, and the agent reads it from result.json.
+    // Opened as a file: copy the JSON for the user to paste.
+    async function finish() {
+      const spec = JSON.stringify(state, null, 2);
+      let message = "";
+      if (location.protocol.startsWith("http")) {
+        try {
+          const res = await fetch("result", { method: "POST", headers: { "Content-Type": "application/json" }, body: spec });
+          if (res.ok) message = UI.saved;
+        } catch (error) {}
+      }
+      if (!message) {
+        try { await navigator.clipboard.writeText(spec); } catch (error) {}
+        message = UI.copied + "\n" + spec;
+      }
+      const toast = document.querySelector("#toast");
+      toast.style.display = "block";
+      toast.textContent = message;
+    }
+    document.querySelectorAll("[data-ui]").forEach((el) => { el.textContent = UI[el.dataset.ui]; });
+    document.querySelectorAll(".chip[data-value]").forEach((chip) => {
+      if (UI.values[chip.dataset.value]) chip.textContent = UI.values[chip.dataset.value];
+    });
+    document.querySelector("#back").textContent = UI.back;
+    document.querySelector("#use").textContent = UI.use;
+    document.querySelector("#reset").textContent = UI.reset;
+    document.querySelector("#done").textContent = UI.done;
+    document.querySelector("#done").onclick = finish;
+    document.querySelector("#use").onclick = finish;
+    deviceDark.addEventListener("change", () => {
+      if (state.colorScheme !== "auto") return;
+      if (document.querySelector("#tune").hidden) renderPick(); else renderTune();
+    });
+    show("pick");
+  </script>
+</body>
+</html>
