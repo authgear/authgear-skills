@@ -13,6 +13,30 @@ Installable skills for AI coding agents ([Cursor](https://cursor.com), [Claude C
 
 ## Installation
 
+### Authgear plugin (Claude Code and Codex)
+
+The plugin bundles these skills with the Authgear MCP server, which lets your agent read and change your Authgear projects' settings. The MCP server is for Authgear Cloud.
+
+Claude Code:
+
+```
+/plugin marketplace add authgear/authgear-skills
+/plugin install authgear@authgear-skills
+```
+
+Then run `/mcp`, choose the Authgear server, and sign in to Authgear in your browser.
+
+Codex:
+
+```bash
+codex plugin marketplace add authgear/authgear-skills
+codex plugin add authgear@authgear-skills
+```
+
+Then run `codex mcp login authgear-portal` to sign in to Authgear in your browser.
+
+### Skills only
+
 Install with [`npx skills`](https://github.com/vercel-labs/skills):
 
 ```bash
@@ -33,6 +57,8 @@ Once installed, just ask your agent, e.g. "add Authgear login to my React app" (
 ## Structure
 
 ```
+.claude-plugin/           # plugin and marketplace manifests (read by Claude Code and Codex)
+.mcp.json                 # the Authgear MCP server the plugin adds
 skills/
   authgear-integration/   # Authgear integration skill
     SKILL.md
