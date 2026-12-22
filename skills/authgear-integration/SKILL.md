@@ -113,8 +113,7 @@ flutter pub add flutter_authgear
 Add to `build.gradle` - see [references/android.md](references/android.md)
 
 **iOS:**
-Via Swift Package Manager: `https://github.com/authgear/authgear-sdk-ios.git`
-Or CocoaPods: `pod 'Authgear', :git => 'https://github.com/authgear/authgear-sdk-ios.git'`
+Via Swift Package Manager: `https://github.com/authgear/authgear-sdk-ios.git`, version 4.0.0 or later. CocoaPods is not supported.
 
 ### 4. Configure Environment Variables
 
@@ -171,7 +170,7 @@ See [references/flutter.md](references/flutter.md) for complete implementation d
 See [references/android.md](references/android.md) for complete implementation details.
 
 **For iOS:**
-1. Add SDK via Swift Package Manager or CocoaPods
+1. Add SDK via Swift Package Manager
 2. Initialize Authgear instance in app
 3. Configure custom URI scheme in Info.plist
 

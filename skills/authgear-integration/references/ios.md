@@ -2,31 +2,20 @@
 
 ## Requirements
 
-- iOS 11.0 or higher
+- iOS 15.0 or higher
 - Xcode (latest version recommended)
-- Swift knowledge (Swift Package Manager or CocoaPods)
+- Swift knowledge (Swift Package Manager)
 
 ## Installation
 
-### Swift Package Manager (Recommended)
+### Swift Package Manager
 
 Add the SDK via Xcode:
 1. File → Add Package Dependencies
 2. Enter URL: `https://github.com/authgear/authgear-sdk-ios.git`
-3. Select version and add to target
+3. Select the **Up to Next Major Version** rule from `4.0.0` and add to target
 
-### CocoaPods
-
-Add to `Podfile`:
-
-```ruby
-pod 'Authgear', :git => 'https://github.com/authgear/authgear-sdk-ios.git'
-```
-
-Then run:
-```bash
-pod install
-```
+CocoaPods is not supported since 4.0.0. If the project's `Podfile` has `pod 'Authgear'`, remove that line, run `pod install`, and add the SDK with Swift Package Manager instead.
 
 ## Portal Configuration
 
