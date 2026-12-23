@@ -2,9 +2,11 @@
 
 ## Requirements
 
-- Flutter 2.5.0 or higher
+- Flutter 3.50.0 or higher
 - Android SDK 30+ (Android 11+)
-- iOS deployment target 11.0+
+- iOS deployment target 13.0+ (Xcode 27 needs 15.0+)
+- iOS uses Swift Package Manager only. No `pod install` step.
+- Android build: Android Gradle Plugin 9, Kotlin Gradle Plugin 2.0+, Java 17, `compileSdk` 35+
 
 ## Installation
 

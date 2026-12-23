@@ -100,7 +100,8 @@ npm install --save --save-exact @authgear/web
 
 **React Native:**
 ```bash
-npm install --exact @authgear/react-native
+npm install --save-exact @authgear/react-native
+# iOS with CocoaPods only (no ios/*.xcodeproj/.spm-injected.json):
 cd ios && pod install
 ```
 
@@ -542,7 +543,8 @@ function Home() {
 
 ```tsx
 // 1. Install
-npm install --exact @authgear/react-native
+npm install --save-exact @authgear/react-native
+# iOS with CocoaPods only (no ios/*.xcodeproj/.spm-injected.json):
 cd ios && pod install
 
 // 2. Initialize in App.tsx

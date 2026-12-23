@@ -3,9 +3,12 @@
 ## Installation
 
 ```bash
-npm install --exact @authgear/react-native
+npm install --save-exact @authgear/react-native
+# iOS with CocoaPods only (no ios/*.xcodeproj/.spm-injected.json):
 cd ios && pod install
 ```
+
+Apps that use Swift Package Manager (the default for new apps since React Native 0.89) need no extra step: `npm run ios` syncs autolinking. Swift Package Manager needs React Native 0.87+ and SDK 7.3.0+. On a fresh clone of an SPM app, run `npx react-native spm update` once from the project root before `npm run ios`.
 
 ## Portal Configuration
 
