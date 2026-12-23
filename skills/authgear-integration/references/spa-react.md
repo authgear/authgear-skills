@@ -282,12 +282,16 @@ export default function Home() {
       .catch((e) => console.error(e));
   }, []);
 
-  const logout = useCallback(() => {
-    // With sessionType "refresh_token" this revokes the session and does not
-    // navigate; the delegate sets isLoggedIn to false.
-    authgear
-      .logout({ redirectURI: window.location.origin + "/" })
-      .catch((e) => console.error(e));
+  const logout = useCallback(async () => {
+    try {
+      // force: clear the local session even if revoking the token fails.
+      await authgear.logout({ force: true, redirectURI: window.location.origin + "/" });
+    } catch (e) {
+      console.error(e);
+    } finally {
+      // Logout never navigates. Reload at "/" so every component starts logged out.
+      window.location.replace("/");
+    }
   }, []);
 
   const openSettings = useCallback((e: MouseEvent<HTMLAnchorElement>) => {
@@ -313,10 +317,17 @@ export default function Home() {
 
 ## Log out
 
-In `Home.tsx` above. `logout()` requires `redirectURI` (it throws `missing redirect uri` without one), but with
-`"refresh_token"` it only revokes the refresh token and clears local state: the page does not navigate, and the
-delegate flips `isLoggedIn` to `false`. Pass `force: true` to clear local state even if the revoke request fails. Don't register anything under **Post Logout Redirect URIs** for it: refresh-token logout never redirects, so
-Authgear doesn't use that list. Pass the login redirect URI you already have.
+In `Home.tsx` above. With `"refresh_token"`, `logout()` never navigates, and the page can look stuck afterwards:
+
+- If revoking the token fails (offline, token already expired), `logout()` throws **before** clearing the session.
+  `force: true` clears it anyway.
+- If no refresh token is stored, it clears nothing and fires no session event, so UI waiting for the delegate never
+  updates.
+
+So don't rely on the delegate or a redirect to leave the logged-in screen: always reload at `/` in `finally`, as
+above. It also drops user info cached in components. `redirectURI` is required (the call throws `missing redirect uri`
+without it) but unused. Don't register anything under **Post Logout Redirect URIs** for it: refresh-token logout never
+redirects, so Authgear doesn't use that list. Pass the login redirect URI you already have.
 
 ## Settings page
 
@@ -361,6 +372,7 @@ Send the token only to your own API. The API validates it as in `backend-jwt.md`
 | `invalid_grant` / "Invalid Token" from `finishAuthentication()` | The code was exchanged twice (effect ran twice, or a reload on `/auth-redirect?code=...`). Keep the `useRef` guard and navigate away with `replace` |
 | Returning user shows as logged out after a reload | `isLoggedIn` started at `false` and relied on the delegate; initialise it from `authgear.sessionState` |
 | `undefined` endpoint / client ID | `.env` missing, a name without the `VITE_` prefix, or the dev server not restarted |
+| Page stays on the logged-in view after Log out | `logout()` threw before clearing (revoke failed) or had no token to clear. Use `force: true` and reload at `/` in `finally` |
 | `AuthgearError: missing redirect uri` | `logout()` called without `redirectURI` |
 
 ## Sources

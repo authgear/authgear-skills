@@ -128,13 +128,17 @@ function AuthenticationScreen() {
 
   const logout = useCallback(async () => {
     try {
+      // force: clear the local session even if revoking the token fails.
       if (isWeb) {
-        await authgearWeb.logout({ redirectURI: window.location.origin + "/" });
+        await authgearWeb.logout({ force: true, redirectURI: window.location.origin + "/" });
       } else {
-        await authgearCapacitor.logout();
+        await authgearCapacitor.logout({ force: true });
       }
     } catch (e) {
       console.error("Logout failed", e);
+    } finally {
+      // Logout never navigates. Reload at "/" so the app starts logged out.
+      window.location.replace("/");
     }
   }, []);
 
@@ -240,8 +244,9 @@ Route in `src/App.tsx`, inside `<IonRouterOutlet>`:
 ## Log out
 
 Native: `authgearCapacitor.logout()`. Web (refresh-token session): `authgearWeb.logout({ redirectURI })`;
-`redirectURI` is required by the type but the call only revokes the token and clears storage. Neither navigates; the
-delegate sets `NoSession` and the UI updates. No **Post Logout Redirect URIs** entry is needed on either platform.
+`redirectURI` is required by the type but the call only revokes the token and clears storage. Neither navigates. Pass
+`force: true` (a failed revoke otherwise throws before the session is cleared) and reload at `/` in `finally`, as in
+`Home.tsx`, so the screen never stays on the logged-in view. No **Post Logout Redirect URIs** entry is needed on either platform.
 
 ## Settings page
 

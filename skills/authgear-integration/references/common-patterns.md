@@ -53,7 +53,8 @@ Authgear hosts the user settings page (profile, password, MFA, sessions, delete 
 ## Log out
 
 - Refresh-token sessions (SPA, mobile): `logout()` revokes the refresh token and clears the session. It doesn't
-  navigate; update the UI yourself.
+  navigate, and if the revoke fails it throws before clearing. Call it with `force: true`, then always leave the
+  logged-in screen yourself (SPA: `window.location.replace("/")` in `finally`; mobile: reset the user state).
 - Regular web apps: clear the local session, then redirect to the end-session endpoint with
   `post_logout_redirect_uri` (registered under **Post Logout Redirect URIs**) so the Authgear session ends too.
 

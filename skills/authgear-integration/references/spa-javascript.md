@@ -181,25 +181,31 @@ async function requireLogin() {
 
 ## Log out
 
-`logout()` requires `redirectURI` but, with `"refresh_token"`, only revokes the token and clears local state; the page
-does not navigate. Don't register anything under **Post Logout Redirect URIs** for it: refresh-token logout never
-redirects, so Authgear doesn't use that list. Pass the login redirect URI you already have.
-
 ```js
 async function logout() {
   try {
-    // Revokes the refresh token; the page does not navigate.
-    await authgearClient.logout({ redirectURI: AUTHGEAR_REDIRECT_URI });
+    // force: clear the local session even if revoking the token fails.
+    await authgearClient.logout({ force: true, redirectURI: AUTHGEAR_REDIRECT_URI });
   } catch (e) {
     console.error("Failed to log out", e);
+  } finally {
+    // Logout never navigates. Reload so the page starts logged out.
+    window.location.replace("/");
   }
-  await updateUI();
 }
 ```
 
-`redirectURI` is required (the call throws `missing redirect uri` without it), but with `"refresh_token"` the SDK
-only revokes the token and clears local state; update the UI yourself. Pass `force: true` to clear local state even
-if the revoke request fails.
+With `"refresh_token"`, `logout()` never navigates, and the page can look stuck afterwards:
+
+- If revoking the token fails (offline, token already expired), `logout()` throws **before** clearing the session.
+  `force: true` clears it anyway.
+- If no refresh token is stored, it clears nothing and fires no session event, so UI waiting for the delegate never
+  updates.
+
+So don't rely on the delegate or a redirect to leave the logged-in screen: always reload at `/` in `finally`, as
+above. It also drops user info cached in components. `redirectURI` is required (the call throws
+`missing redirect uri` without it) but unused: pass the login redirect URI you already have. Don't register
+anything under **Post Logout Redirect URIs**; Authgear doesn't use that list here.
 
 ## Settings page
 
@@ -248,6 +254,7 @@ Send the token only to your own API. The API validates it as in `backend-jwt.md`
 | `TypeError` reading or destructuring `window.authgear` (undefined) | The app script ran before the SDK `<script>`; load the CDN script first |
 | `TypeError` on `crypto.subtle` when starting login | Page served over plain HTTP on a non-localhost host; use HTTPS |
 | `invalid_grant` from `finishAuthentication()` | The code was already used (page reloaded on `?code=`, or the handler ran twice). Remove the query with `history.replaceState` |
+| Page stays on the logged-in view after Log out | `logout()` threw before clearing (revoke failed) or had no token to clear. Use `force: true` and reload in `finally` |
 | `AuthgearError: missing redirect uri` | `logout()` called without `redirectURI` |
 | `AuthgearError: refresh token not found` from `open(Page.Settings)` | Not logged in |
 
