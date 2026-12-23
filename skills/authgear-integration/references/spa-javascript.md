@@ -181,6 +181,10 @@ async function requireLogin() {
 
 ## Log out
 
+`logout()` requires `redirectURI` but, with `"refresh_token"`, only revokes the token and clears local state; the page
+does not navigate. Don't register anything under **Post Logout Redirect URIs** for it: refresh-token logout never
+redirects, so Authgear doesn't use that list. Pass the login redirect URI you already have.
+
 ```js
 async function logout() {
   try {

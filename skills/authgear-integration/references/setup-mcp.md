@@ -59,8 +59,6 @@ rejected. For those steps, send the user to the Portal (see setup-portal.md) and
      x_framework: react        # react | vue | angular | nextjs | other-spa
      redirect_uris:
        - http://localhost:4000/auth-redirect
-     post_logout_redirect_uris:
-       - http://localhost:4000/
      grant_types: [authorization_code, refresh_token]
      response_types: [code, none]
      issue_jwt_access_token: true
@@ -80,6 +78,10 @@ rejected. For those steps, send the user to the Portal (see setup-portal.md) and
    ```
 
    Regular web app with cookie sessions (`traditional_webapp`) uses the single-page-app shape with that type.
+
+   Add `post_logout_redirect_uris` only for regular web apps (OIDC or cookie) and SPAs using cookie sessions: their
+   logout redirects through Authgear's end-session endpoint. SPAs and mobile apps with refresh-token sessions (the
+   default in every reference here) and Next.js never use it.
 
 4. Call `update_project_config` with the complete new YAML and the checksum. Keep every other part of the file as it
    was: re-serialize carefully and don't reorder or drop keys.

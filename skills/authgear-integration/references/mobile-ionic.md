@@ -241,7 +241,7 @@ Route in `src/App.tsx`, inside `<IonRouterOutlet>`:
 
 Native: `authgearCapacitor.logout()`. Web (refresh-token session): `authgearWeb.logout({ redirectURI })`;
 `redirectURI` is required by the type but the call only revokes the token and clears storage. Neither navigates; the
-delegate sets `NoSession` and the UI updates.
+delegate sets `NoSession` and the UI updates. No **Post Logout Redirect URIs** entry is needed on either platform.
 
 ## Settings page
 

@@ -90,6 +90,9 @@ If something fails, check the reference's **Common errors** first.
 - There is no password grant. Get test tokens by logging in through the app.
 - Machine-to-machine applications are for service-to-service calls (client credentials). A backend that validates the
   tokens of your own frontend doesn't need one.
+- **Post Logout Redirect URIs** are only for regular web apps (and SPAs on cookie sessions), whose logout goes
+  through Authgear's end-session endpoint. Don't register one for a SPA or mobile app on refresh-token sessions, or
+  for Next.js: their logout never redirects through Authgear.
 - Cookie sessions can't be validated as JWTs; use the resolver ([backend-resolver.md](references/backend-resolver.md)).
 
 ## Sources

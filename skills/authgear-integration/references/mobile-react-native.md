@@ -167,7 +167,7 @@ from screens. `authenticate` also accepts `prompt: PromptOption.Login`, `page: "
 ## Log out
 
 `authgear.logout()` revokes the refresh token and clears local storage. It does not open a browser or navigate; the
-delegate sets `NoSession` and the UI updates. `logout({ force: true })` clears locally even if revocation fails.
+delegate sets `NoSession` and the UI updates. `logout({ force: true })` clears locally even if revocation fails. No **Post Logout Redirect URIs** entry is needed: logout never redirects.
 
 ## Settings page
 

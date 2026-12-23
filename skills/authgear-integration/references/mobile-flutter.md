@@ -175,7 +175,7 @@ instance in your state management (Provider, Riverpod, a service locator) instea
 ## Log out
 
 `logout()` revokes the refresh token and clears local storage. It does not open a browser or navigate; update the UI.
-`logout(force: true)` clears locally even if revocation fails.
+`logout(force: true)` clears locally even if revocation fails. No **Post Logout Redirect URIs** entry is needed: logout never redirects.
 
 ## Settings page
 

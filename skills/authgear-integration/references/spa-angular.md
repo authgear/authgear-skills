@@ -269,7 +269,8 @@ export class HomeComponent {
 
 In `HomeComponent` above. `logout()` requires `redirectURI` (it throws `missing redirect uri` without one), but with
 `"refresh_token"` it only revokes the refresh token and clears local state: the page does not navigate, and the
-delegate sets `isLoggedIn` to `false`. Pass `force: true` to clear local state even if the revoke request fails.
+delegate sets `isLoggedIn` to `false`. Pass `force: true` to clear local state even if the revoke request fails. Don't register anything under **Post Logout Redirect URIs** for it: refresh-token logout never redirects, so
+Authgear doesn't use that list. Pass the login redirect URI you already have.
 
 ## Settings page
 

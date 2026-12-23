@@ -188,7 +188,7 @@ then in Compose `val state by viewModel.uiState.collectAsStateWithLifecycle()` a
 ## Log out
 
 `authgear.logout()` revokes the refresh token and clears local storage. It does not open a browser or navigate; update
-the UI. Pass `force = true` to clear the local session even when revocation fails.
+the UI. Pass `force = true` to clear the local session even when revocation fails. No **Post Logout Redirect URIs** entry is needed: logout never redirects.
 
 ## Settings page
 

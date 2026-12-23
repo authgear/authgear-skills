@@ -151,7 +151,8 @@ export async function GET() {
 ## Log out
 
 `<SignOutButton>` or `signOut()` navigates to `/api/auth/logout`. It revokes the refresh token, clears the session
-cookie and redirects to `postLogoutRedirectURI` (default `/`). It does not call Authgear's end-session endpoint, so
+cookie and redirects to `postLogoutRedirectURI` (default `/`). That redirect happens in your app, not at Authgear, so don't add
+it to **Post Logout Redirect URIs**. It does not call Authgear's end-session endpoint, so
 the Authgear browser session stays: with SSO on, the next login can complete without a password. Set
 `isSSOEnabled: false` (or sign in with `PromptOption.Login`) when that is not wanted.
 

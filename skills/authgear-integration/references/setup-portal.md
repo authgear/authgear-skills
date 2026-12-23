@@ -42,6 +42,8 @@ calls and needs an API resource first. It is not used for signing users in.
    Otherwise add the app's URI on the **Settings** tab under **Authorized Redirect URIs**, then **Save**.
 2. Copy the **Client ID** and **Endpoint** from the Quick Start tab (**Update Environment Variables** or
    **Configure the application**).
+3. Leave **Post Logout Redirect URIs** alone. Logout in these apps only revokes the refresh token and never redirects
+   through Authgear, so the list isn't used. (Next.js too: its post-logout redirect happens inside the app.)
 
 **Regular web app (OIDC tokens):** on the **Settings** tab,
 

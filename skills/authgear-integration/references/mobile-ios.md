@@ -268,7 +268,7 @@ struct ContentView: View {
 
 `logOut()` above calls `authgear.logout`, which revokes the refresh token and clears the Keychain. No browser is opened
 and nothing navigates; update the UI yourself. Use `logout(force: true)` to clear the local session even if the
-revocation request fails.
+revocation request fails. No **Post Logout Redirect URIs** entry is needed: logout never redirects.
 
 ## Settings page
 
