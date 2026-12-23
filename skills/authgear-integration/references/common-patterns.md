@@ -1,556 +1,67 @@
-# Common Integration Patterns
+# Patterns across frameworks
 
-## Protected Routes
+Each framework reference shows its own code for login, protected routes, user info, the settings page and calling
+an API. This page covers what is the same everywhere, and how the pieces fit when a project has both a frontend and
+a backend.
 
-### React Router v6
+## Frontend + backend in one project
 
-```tsx
-import { Navigate } from "react-router-dom";
-import { useUser } from "./UserProvider";
+Typical setup: a SPA or mobile app signs the user in, and calls the project's own API with the access token.
 
-const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { isLoggedIn, isLoading } = useUser();
+1. Frontend: follow its reference. Its application in Authgear must have **Issue JWT as access token** on (default for
+   new applications).
+2. Frontend: send the access token on every API call, through the SDK's helper where there is one:
 
-  if (isLoading) {
-    return <div>Loading...</div>;
-  }
+   | SDK | Helper |
+   |---|---|
+   | `@authgear/web`, `@authgear/react-native`, `@authgear/capacitor` | `authgear.fetch(url, init)` |
+   | Flutter | `authgear.wrapHttpClient(http.Client())` |
+   | iOS, Android | Call `refreshAccessTokenIfNeeded` (Android: off the main thread), then set `Authorization: Bearer <accessToken>` |
 
-  if (!isLoggedIn) {
-    return <Navigate to="/login" replace />;
-  }
+3. Backend: validate the token with [backend-jwt.md](backend-jwt.md) (or [backend-nestjs.md](backend-nestjs.md)). It
+   needs only the endpoint. It does not need the frontend's client ID or an application of its own.
+4. Check `aud` against the endpoint. If the frontend requests a `resource` (an API resource registered in Authgear),
+   `aud` is that resource URI instead, and the backend checks against it.
 
-  return <>{children}</>;
-};
+A regular web app (Express, Flask, Laravel, …) that renders its own pages keeps the tokens in its server-side session
+and doesn't need this split.
 
-// Usage in routes
-<Route
-  path="/dashboard"
-  element={
-    <ProtectedRoute>
-      <Dashboard />
-    </ProtectedRoute>
-  }
-/>
-```
+## Protected routes
 
-### React Native Navigation
+- Decide from the SDK's session state (`sessionState`, or the session the server library stores), not from a flag
+  you keep yourself. On app start, wait for `configure()` to finish before deciding.
+- Set the session-state listener (`delegate`, `onSessionStateChange`) before calling `configure()`, or read the
+  session state right after it, so a user who is already signed in isn't shown as signed out.
+- Redirect unauthenticated users to a route that exists (home, or a page with a Log in button), or start login
+  directly. Don't redirect to a `/login` route unless the app has one.
+- On a 401 from your API, treat the session as ended: clear the user state and show the logged-out UI.
 
-```tsx
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import authgear, { SessionState } from '@authgear/react-native';
+## User info and roles
 
-const Stack = createNativeStackNavigator();
+- Get the user with the SDK's `fetchUserInfo()` (`getUserInfo` in Flutter), or the OIDC userinfo response on the
+  server. Use `sub` as the user ID.
+- Email and phone may be missing (users can sign up with a username, phone or social login). Don't require them.
+- Roles: `roles` in the SDK's `UserInfo`; in an access token, the claim `https://authgear.com/claims/user/roles`.
+  Check roles on the backend for anything that matters; hiding a button in the UI is not access control.
 
-const AppNavigator = () => {
-  const isAuthenticated = authgear.sessionState === SessionState.Authenticated;
+## Settings page
 
-  return (
-    <Stack.Navigator>
-      {isAuthenticated ? (
-        <>
-          <Stack.Screen name="Home" component={HomeScreen} />
-          <Stack.Screen name="Profile" component={ProfileScreen} />
-        </>
-      ) : (
-        <Stack.Screen name="Login" component={LoginScreen} />
-      )}
-    </Stack.Navigator>
-  );
-};
-```
+Authgear hosts the user settings page (profile, password, MFA, sessions, delete account). Open it with the SDK:
+`authgear.open(Page.Settings)` (JS SDKs), `open(page: SettingsPage.settings)` (iOS, Flutter), `open(Page.SETTINGS)`
+(Android). Regular web apps link to `<endpoint>/settings`.
 
-### Flutter Navigator
+## Log out
 
-```dart
-class AuthGuard extends StatelessWidget {
-  final Widget child;
+- Refresh-token sessions (SPA, mobile): `logout()` revokes the refresh token and clears the session. It doesn't
+  navigate, and if the revoke fails it throws before clearing. Call it with `force: true`, then always leave the
+  logged-in screen yourself (SPA: `window.location.replace("/")` in `finally`; mobile: reset the user state).
+- Regular web apps: clear the local session, then redirect to the end-session endpoint with
+  `post_logout_redirect_uri` (registered under **Post Logout Redirect URIs**) so the Authgear session ends too.
 
-  const AuthGuard({required this.child});
+## Before production
 
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<bool>(
-      future: _checkAuth(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return CircularProgressIndicator();
-        }
-
-        if (snapshot.data == true) {
-          return child;
-        }
-
-        return LoginScreen();
-      },
-    );
-  }
-
-  Future<bool> _checkAuth() async {
-    return authgear.sessionState == SessionState.authenticated;
-  }
-}
-```
-
-## User Profile Page
-
-### React
-
-```tsx
-import { useEffect, useState } from "react";
-import authgear, { Page } from "@authgear/web";
-
-const UserProfile = () => {
-  const [userInfo, setUserInfo] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    async function loadUserInfo() {
-      try {
-        const info = await authgear.fetchUserInfo();
-        setUserInfo(info);
-      } catch (error) {
-        console.error("Failed to fetch user info:", error);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    loadUserInfo();
-  }, []);
-
-  const handleOpenSettings = () => {
-    authgear.open(Page.Settings);
-  };
-
-  if (loading) return <div>Loading...</div>;
-
-  return (
-    <div>
-      <h1>Profile</h1>
-      <p>User ID: {userInfo?.sub}</p>
-      <p>Email: {userInfo?.email}</p>
-      <button onClick={handleOpenSettings}>Settings</button>
-    </div>
-  );
-};
-```
-
-### React Native
-
-```tsx
-import { useState, useEffect } from 'react';
-import { View, Text, Button } from 'react-native';
-import authgear from '@authgear/react-native';
-
-const ProfileScreen = () => {
-  const [userInfo, setUserInfo] = useState(null);
-
-  useEffect(() => {
-    async function loadUser() {
-      try {
-        const info = await authgear.fetchUserInfo();
-        setUserInfo(info);
-      } catch (error) {
-        console.error('Failed to fetch user info:', error);
-      }
-    }
-
-    loadUser();
-  }, []);
-
-  return (
-    <View>
-      <Text>User ID: {userInfo?.sub}</Text>
-      <Text>Email: {userInfo?.email}</Text>
-    </View>
-  );
-};
-```
-
-### Flutter
-
-```dart
-class ProfileScreen extends StatefulWidget {
-  @override
-  _ProfileScreenState createState() => _ProfileScreenState();
-}
-
-class _ProfileScreenState extends State<ProfileScreen> {
-  UserInfo? _userInfo;
-  bool _isLoading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadUserInfo();
-  }
-
-  Future<void> _loadUserInfo() async {
-    try {
-      final userInfo = await authgear.getUserInfo();
-      setState(() {
-        _userInfo = userInfo;
-        _isLoading = false;
-      });
-    } catch (e) {
-      print('Failed to fetch user info: $e');
-      setState(() {
-        _isLoading = false;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_isLoading) {
-      return CircularProgressIndicator();
-    }
-
-    return Column(
-      children: [
-        Text('User ID: ${_userInfo?.sub}'),
-        Text('Email: ${_userInfo?.email}'),
-        ElevatedButton(
-          onPressed: () => authgear.open(page: SettingsPage.settings),
-          child: Text('Settings'),
-        ),
-      ],
-    );
-  }
-}
-```
-
-## API Integration with Backend
-
-### Using Authgear's Built-in Fetch (Recommended)
-
-**For Web/React Applications:**
-
-Authgear's JavaScript SDK provides a built-in `fetch` function that automatically handles authorization:
-
-```tsx
-import authgear from '@authgear/web';
-
-// Simple GET request
-const fetchUserData = async () => {
-  try {
-    const response = await authgear.fetch('https://api.example.com/api/profile');
-    const data = await response.json();
-    console.log(data);
-  } catch (error) {
-    console.error('API request failed:', error);
-  }
-};
-
-// POST request with body
-const createPost = async (postData: any) => {
-  try {
-    const response = await authgear.fetch('https://api.example.com/api/posts', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(postData),
-    });
-    return await response.json();
-  } catch (error) {
-    console.error('Failed to create post:', error);
-  }
-};
-```
-
-**Benefits:**
-- ✅ Automatically includes `Authorization: Bearer <token>` header
-- ✅ Handles token refresh automatically before each request
-- ✅ Standard fetch API - works like native fetch()
-- ✅ No manual token management required
-
-**Important:** This is JavaScript/Web SDK only. For React Native, iOS, Android, and Xamarin, manually call `refreshAccessTokenIfNeeded()` and construct the Authorization header.
-
-### React - Axios Integration
-
-```tsx
-import axios from 'axios';
-import authgear from '@authgear/web';
-
-const apiClient = axios.create({
-  baseURL: 'https://api.example.com',
-});
-
-// Request interceptor to add access token
-apiClient.interceptors.request.use(
-  async (config) => {
-    await authgear.refreshAccessTokenIfNeeded();
-    const token = authgear.accessToken;
-
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
-
-// Response interceptor for error handling
-apiClient.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    if (error.response?.status === 401) {
-      // Token expired, redirect to login
-      await authgear.startAuthentication({
-        redirectURI: window.location.origin + '/auth-redirect',
-      });
-    }
-    return Promise.reject(error);
-  }
-);
-
-export default apiClient;
-```
-
-### React Native - Fetch Integration
-
-```tsx
-import authgear from '@authgear/react-native';
-
-class ApiService {
-  private baseURL = 'https://api.example.com';
-
-  async request(endpoint: string, options: RequestInit = {}) {
-    await authgear.refreshAccessTokenIfNeeded();
-    const token = authgear.accessToken;
-
-    const response = await fetch(`${this.baseURL}${endpoint}`, {
-      ...options,
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-        ...options.headers,
-      },
-    });
-
-    if (!response.ok) {
-      if (response.status === 401) {
-        // Handle unauthorized
-        await authgear.authenticate({
-          redirectURI: 'com.myapp://host/path',
-        });
-      }
-      throw new Error(`API error: ${response.status}`);
-    }
-
-    return response.json();
-  }
-
-  async get(endpoint: string) {
-    return this.request(endpoint);
-  }
-
-  async post(endpoint: string, data: any) {
-    return this.request(endpoint, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-}
-
-export const api = new ApiService();
-```
-
-### Flutter - HTTP Client Integration
-
-```dart
-import 'package:http/http.dart' as http;
-import 'package:flutter_authgear/flutter_authgear.dart';
-
-class ApiService {
-  final Authgear _authgear;
-  final String baseUrl = 'https://api.example.com';
-  late http.Client _client;
-
-  ApiService(this._authgear) {
-    _client = _authgear.wrapHttpClient(http.Client());
-  }
-
-  Future<dynamic> get(String endpoint) async {
-    final response = await _client.get(
-      Uri.parse('$baseUrl$endpoint'),
-    );
-
-    if (response.statusCode == 200) {
-      return jsonDecode(response.body);
-    } else if (response.statusCode == 401) {
-      // Handle unauthorized
-      throw Exception('Unauthorized');
-    } else {
-      throw Exception('Failed to load data');
-    }
-  }
-
-  Future<dynamic> post(String endpoint, Map<String, dynamic> data) async {
-    final response = await _client.post(
-      Uri.parse('$baseUrl$endpoint'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(data),
-    );
-
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      return jsonDecode(response.body);
-    } else {
-      throw Exception('Failed to post data');
-    }
-  }
-}
-```
-
-## Role-Based Access Control
-
-### React - Role-based Components
-
-```tsx
-import { useEffect, useState } from 'react';
-import authgear from '@authgear/web';
-
-const useUserRoles = () => {
-  const [roles, setRoles] = useState<string[]>([]);
-
-  useEffect(() => {
-    async function loadRoles() {
-      try {
-        const userInfo = await authgear.fetchUserInfo();
-        // Assuming roles are in userInfo.roles or custom claims
-        setRoles(userInfo.roles || []);
-      } catch (error) {
-        console.error('Failed to fetch roles:', error);
-      }
-    }
-
-    loadRoles();
-  }, []);
-
-  const hasRole = (role: string) => roles.includes(role);
-  const hasAnyRole = (requiredRoles: string[]) =>
-    requiredRoles.some(role => roles.includes(role));
-
-  return { roles, hasRole, hasAnyRole };
-};
-
-// Usage
-const AdminPanel = () => {
-  const { hasRole } = useUserRoles();
-
-  if (!hasRole('admin')) {
-    return <div>Access denied</div>;
-  }
-
-  return <div>Admin Panel Content</div>;
-};
-
-// Role-based route protection
-const RoleProtectedRoute = ({
-  children,
-  requiredRoles
-}: {
-  children: React.ReactNode;
-  requiredRoles: string[]
-}) => {
-  const { hasAnyRole } = useUserRoles();
-  const { isLoggedIn } = useUser();
-
-  if (!isLoggedIn) {
-    return <Navigate to="/login" />;
-  }
-
-  if (!hasAnyRole(requiredRoles)) {
-    return <Navigate to="/unauthorized" />;
-  }
-
-  return <>{children}</>;
-};
-```
-
-### React Native - Permission Checks
-
-```tsx
-import { useState, useEffect } from 'react';
-import authgear from '@authgear/react-native';
-
-const usePermissions = () => {
-  const [permissions, setPermissions] = useState<string[]>([]);
-
-  useEffect(() => {
-    async function loadPermissions() {
-      try {
-        const userInfo = await authgear.fetchUserInfo();
-        setPermissions(userInfo.permissions || []);
-      } catch (error) {
-        console.error('Failed to fetch permissions:', error);
-      }
-    }
-
-    loadPermissions();
-  }, []);
-
-  const hasPermission = (permission: string) => permissions.includes(permission);
-
-  return { permissions, hasPermission };
-};
-
-// Usage in component
-const AdminButton = () => {
-  const { hasPermission } = usePermissions();
-
-  if (!hasPermission('admin.write')) {
-    return null;
-  }
-
-  return <Button title="Admin Action" onPress={handleAdminAction} />;
-};
-```
-
-### Flutter - Role Checks
-
-```dart
-class UserRoles {
-  final Authgear _authgear;
-  List<String> _roles = [];
-
-  UserRoles(this._authgear);
-
-  Future<void> loadRoles() async {
-    try {
-      final userInfo = await _authgear.getUserInfo();
-      _roles = userInfo.roles ?? [];
-    } catch (e) {
-      print('Failed to load roles: $e');
-    }
-  }
-
-  bool hasRole(String role) => _roles.contains(role);
-
-  bool hasAnyRole(List<String> requiredRoles) =>
-      requiredRoles.any((role) => _roles.contains(role));
-}
-
-// Usage
-class AdminWidget extends StatelessWidget {
-  final UserRoles userRoles;
-
-  const AdminWidget({required this.userRoles});
-
-  @override
-  Widget build(BuildContext context) {
-    if (!userRoles.hasRole('admin')) {
-      return Text('Access denied');
-    }
-
-    return Column(
-      children: [
-        Text('Admin Panel'),
-        // Admin content
-      ],
-    );
-  }
-}
-```
+- Add the production redirect URIs (and post-logout URIs for web apps) to the application; keep localhost ones only
+  in a development project or remove them.
+- Serve everything over HTTPS; mobile redirect URIs use the app's own scheme or verified app links.
+- Keep client secrets in the server's environment or secret store, never in the frontend or the repository.
+- Point the frontend and backend at the same endpoint (custom domain if the project has one).

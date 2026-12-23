@@ -4,9 +4,11 @@ Installable skills for AI coding agents ([Cursor](https://cursor.com), [Claude C
 
 ## Skills
 
-- **authgear-integration** (`skills/authgear-integration/`) — Integrate Authgear authentication into web, mobile, and backend applications:
-  - **Frontend/Mobile**: React, React Native, Flutter, Android, Vue, Next.js with SDK setup, login/logout flows, protected routes, user providers
-  - **Backend**: Python, Node.js, Go, Java, PHP, ASP.NET with JWT validation, API authentication, user verification
+- **authgear-integration** (`skills/authgear-integration/`) — Add Authgear sign-in to an app, or protect an API with Authgear tokens. When the Authgear MCP server is connected, it also creates the application and registers its redirect URIs:
+  - **Single-page apps**: React, Vue, Angular, plain JavaScript
+  - **Mobile apps**: iOS, Android, Flutter, React Native, Ionic (Capacitor)
+  - **Regular web apps**: Express, Flask, Laravel, PHP, ASP.NET Core, Spring Boot, Next.js
+  - **Backend APIs**: JWT validation in Python, Node.js, Go, Java, PHP and ASP.NET Core; NestJS; nginx with the Authgear resolver
 - **authgear-build-custom-ui** (`skills/authgear-build-custom-ui/`) — Build a Custom UI (login / signup / forgot-password pages) on the Authentication Flow API from your `authentication_flow` YAML, pick and fine-tune a visual design direction interactively, deploy it, and update it when the YAML changes:
   - **Frameworks**: React (SPA)
   - **Deploy targets**: Cloudflare
@@ -61,9 +63,8 @@ Once installed, just ask your agent, e.g. "add Authgear login to my React app" (
 .mcp.json                 # the Authgear MCP server the plugin adds
 skills/
   authgear-integration/   # Authgear integration skill
-    SKILL.md
-    assets/
-    references/
+    SKILL.md              # workflow: detect the app type, set up the application, implement, verify
+    references/           # one file per framework, plus setup-portal/setup-mcp and common-patterns
   authgear-build-custom-ui/  # Custom UI (Authentication Flow API) skill
     SKILL.md
     assets/               # layout picker page (layouts/layout-picker.html)
