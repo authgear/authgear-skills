@@ -31,7 +31,8 @@ APP_SECRET_KEY=<random string>
 
 - `AUTHGEAR_DOMAIN` is the project endpoint including `https://`, no trailing slash.
 - Endpoint, client ID and client secret: the application's **Settings** tab ([setup-portal.md](setup-portal.md)),
-  or [setup-mcp.md](setup-mcp.md) for the client and URIs. The client secret is always a Portal step.
+  created in the Portal because it has a client secret. Its URIs can be changed later through
+  [setup-mcp.md](setup-mcp.md).
 - Register `http://localhost:3000/callback` under **Authorized Redirect URIs** and `http://localhost:3000/` under
   **Post Logout Redirect URIs**.
 - `APP_SECRET_KEY` signs the session cookie: `python -c "import secrets; print(secrets.token_urlsafe(32))"`.

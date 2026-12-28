@@ -15,15 +15,16 @@ offline, against the project's JWKS. Token sessions only. For cookie sessions us
 | PHP | `firebase/php-jwt` 7.3, `guzzlehttp/guzzle` 7, `symfony/cache` | PHP 8.1+ |
 | ASP.NET Core | `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0 | .NET 10 |
 
-## Prerequisites in the Portal
+## Prerequisites in Authgear
 
 The backend uses the frontend application's tokens. It needs no application of its own.
 
-1. Open the frontend's application (SPA or mobile app) → **Settings**.
-2. Under **Access Token**, turn on **Issue JWT as access token** and **Save**. Without it, access tokens are opaque and
-   every request fails validation. New applications have it on. With the MCP server, set `issue_jwt_access_token: true`
-   on that client ([setup-mcp.md](setup-mcp.md)).
-3. Note the project **Endpoint**, e.g. `https://myapp.authgear.cloud`.
+1. Turn on **Issue JWT as access token** for the frontend's application (SPA or mobile app). Without it, access tokens
+   are opaque and every request fails validation. New applications have it on.
+   - Recommended: through the MCP server, set `issue_jwt_access_token: true` on that client
+     ([setup-mcp.md](setup-mcp.md)).
+   - In the Portal: open the application → **Settings** → **Access Token**, turn it on, then **Save**.
+2. Note the project **Endpoint**, e.g. `https://myapp.authgear.cloud`.
 
 Do not create an M2M application for this. M2M is only for service-to-service calls (see "Machine-to-machine tokens").
 

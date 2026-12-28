@@ -1,8 +1,9 @@
 # Set up the Authgear application through the Portal MCP server
 
 The Authgear Portal MCP server lets you read and replace a project's `authgear.yaml`. Use it to create the
-application and register redirect URIs, so the user doesn't copy values from the Portal by hand. If it isn't
-connected, or the user prefers the Portal, follow [setup-portal.md](setup-portal.md) instead.
+application and register redirect URIs, so the user doesn't copy values from the Portal by hand. This is the
+recommended way to change Authgear settings. If it isn't connected, recommend [connecting it](#connect-it). Follow
+[setup-portal.md](setup-portal.md) only if the user prefers the Portal, connecting fails, or MCP can't do the step.
 
 Spec, for the current tools, inputs and errors:
 https://raw.githubusercontent.com/authgear/authgear-server/main/docs/specs/portal-mcp.md
@@ -49,10 +50,24 @@ Authgear projects and `authgear.yaml`. The client may prefix them (e.g. `mcp__au
 - Reading needs the `projects:read` scope; `update_project_config` also needs `projects:write`.
 - On an authorization error, ask the user to re-authorize the server in their agent (e.g. `/mcp` in Claude Code), or
   fall back to the Portal for that step.
-- To connect it: the server URL is the Portal origin + `/api/mcp` (`https://portal.authgear.com/api/mcp` for Authgear
-  Cloud), Streamable HTTP, OAuth sign-in. In Claude Code:
+
+## Connect it
+
+Recommend this when the tools above are missing and the task needs an Authgear change. Tell the user what they get: you
+make the changes and they approve each one, with no copying between the Portal and the project.
+
+If you can't tell how the skill was installed, give both of the first two options.
+
+- **Installed as the Authgear plugin:** the server is already added and only needs sign-in. In Claude Code, `/mcp` →
+  the Authgear server → Authenticate. In Codex, `codex mcp login authgear-portal`.
+- **Otherwise, add it first.** In Claude Code:
   `claude mcp add --transport http authgear-portal https://portal.authgear.com/api/mcp`, then `/mcp` → Authenticate.
-  Some agents only load a new server after a restart.
+  Other agents: add a remote MCP server with that URL (Streamable HTTP, OAuth sign-in), following the agent's docs.
+- **Self-hosted Authgear:** the URL is the Portal origin + `/api/mcp`, if the operator has enabled it.
+
+The user signs in and approves the access in their browser. Then check that the tools are available. Some agents load a
+new server only after a restart; if so, tell the user to restart and ask again. If the user declines or connecting
+fails, use the Portal steps and don't offer MCP again in this session.
 
 ## Pick the project
 

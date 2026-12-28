@@ -39,7 +39,8 @@ The snippets below assume `<ImplicitUsings>enable</ImplicitUsings>` and `<Nullab
 
 - `Issuer` is the project endpoint, no trailing slash.
 - Endpoint, client ID and client secret: the application's **Settings** tab ([setup-portal.md](setup-portal.md)),
-  or [setup-mcp.md](setup-mcp.md) for the client and URIs. The client secret is always a Portal step.
+  created in the Portal because it has a client secret. Its URIs can be changed later through
+  [setup-mcp.md](setup-mcp.md).
 - Keep the secret out of source control: `dotnet user-secrets set "OpenIdConnect:ClientSecret" "<secret>"` in
   development, or the environment variable `OpenIdConnect__ClientSecret`.
 - Register `http://localhost:5002/signin-oidc` under **Authorized Redirect URIs** and `http://localhost:5002` under

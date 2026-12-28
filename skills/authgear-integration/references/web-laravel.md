@@ -37,7 +37,8 @@ AUTHGEAR_POST_LOGOUT_REDIRECT_URI=http://localhost:8000/
 ```
 
 - Endpoint, client ID and client secret: the application's **Settings** tab ([setup-portal.md](setup-portal.md)),
-  or [setup-mcp.md](setup-mcp.md) for the client and URIs. The client secret is always a Portal step.
+  created in the Portal because it has a client secret. Its URIs can be changed later through
+  [setup-mcp.md](setup-mcp.md).
 - Register `AUTHGEAR_APP_REDIRECT_URI` under **Authorized Redirect URIs** and `AUTHGEAR_POST_LOGOUT_REDIRECT_URI`
   under **Post Logout Redirect URIs**.
 

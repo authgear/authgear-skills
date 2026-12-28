@@ -1,7 +1,8 @@
 # Set up the Authgear application in the Portal
 
-Tell the user these steps when the Portal MCP server isn't connected ([setup-mcp.md](setup-mcp.md)), or for steps
-it can't do (client secrets, machine-to-machine apps). The user does them, then gives you the client ID and endpoint only.
+This is the fallback. Recommend [connecting the Portal MCP server](setup-mcp.md#connect-it) first, so that you make the
+changes and the user only approves them. Use these steps when the user prefers the Portal, connecting fails, or MCP
+can't do the step (client secrets, machine-to-machine apps). The user does them, then gives you the client ID and endpoint only.
 
 ## Project
 

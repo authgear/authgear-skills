@@ -55,7 +55,8 @@ authgear.endpoint=${AUTHGEAR_ENDPOINT}
 - Set `AUTHGEAR_ENDPOINT` (for example `https://myapp.authgear.cloud`, no trailing slash: it must equal the issuer),
   `AUTHGEAR_CLIENT_ID` and `AUTHGEAR_CLIENT_SECRET` as environment variables.
 - Endpoint, client ID and client secret: the application's **Settings** tab ([setup-portal.md](setup-portal.md)),
-  or [setup-mcp.md](setup-mcp.md) for the client and URIs. The client secret is always a Portal step.
+  created in the Portal because it has a client secret. Its URIs can be changed later through
+  [setup-mcp.md](setup-mcp.md).
 - Register `http://localhost:8080/login/oauth2/code/authgear` under **Authorized Redirect URIs** and
   `http://localhost:8080/` under **Post Logout Redirect URIs**.
 - `issuer-uri` makes Spring read the token, JWKS, UserInfo and end-session endpoints from the discovery document at

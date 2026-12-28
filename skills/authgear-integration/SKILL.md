@@ -63,11 +63,17 @@ Next.js also need a **client secret**. Backend APIs need only the endpoint, plus
 - If the Authgear Portal MCP server is connected (tools `list_projects`, `get_project_config`,
   `update_project_config`), follow [setup-mcp.md](references/setup-mcp.md): it creates the application and registers
   the redirect URIs. If the user asks, it can also rename or delete an application, and change login methods,
-  public signup or authentication flows. It changes only the Authgear project the user picks, and only after they approve the exact YAML
-  change.
-- Otherwise, ask whether the user already has a client ID and endpoint. If not, give them the steps in
-  [setup-portal.md](references/setup-portal.md) and wait for the client ID and endpoint. A client secret goes straight
-  from the Portal into the user's config, not to you.
+  public signup or authentication flows. It changes only the Authgear project the user picks, and only after they
+  approve the exact YAML change.
+- If it isn't connected and something in Authgear must be created or changed, **recommend connecting it** before giving
+  any Portal steps ([Connect it](references/setup-mcp.md#connect-it)). Ask once, with two options: "Connect the
+  Authgear MCP server (Recommended)", where you make the changes and the user approves each one; or "I'll do it in the
+  Portal". If the only thing needed is a step MCP can't do, such as creating a regular web app with a client secret,
+  skip this question and give the Portal steps.
+- Use the Portal steps in [setup-portal.md](references/setup-portal.md) only when the user picks the Portal,
+  connecting fails, or MCP can't do the step (client secrets, machine-to-machine apps). Wait for the client ID and
+  endpoint. A client secret goes straight from the Portal into the user's config, not to you.
+- If the user already has a client ID and endpoint and nothing needs changing, use those; no connection is needed.
 
 Register the redirect URI the framework reference uses (each lists the local default). Never invent a client ID or
 endpoint; use placeholders until the user gives real values.
