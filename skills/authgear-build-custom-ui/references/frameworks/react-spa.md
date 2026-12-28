@@ -24,7 +24,7 @@ Use the versions and commands those pages give **today**. Don't reuse versions f
 ## Requirements the scaffold must meet
 
 - TypeScript in strict mode. A `type-check` script and a `build` script that fails on type errors.
-- A `test` script that runs the unit tests once (no watch mode), for the agent and for CI (SKILL.md step 5.8).
+- A `test` script that runs the unit tests once (no watch mode), for the agent and for CI (`references/ui-implementation.md` §16).
 - Config through one module (e.g. `src/config.ts`) that reads `import.meta.env.VITE_AUTHGEAR_ENDPOINT`, plus
   `VITE_BOT_PROTECTION_SITE_KEY` if they're needed. Commit a `.env.example`. Keep `.env.local` gitignored.
 - A fixed dev port in the Vite config, so the localhost Custom UI URI registered in the Portal stays stable.
@@ -59,7 +59,7 @@ src/
     PreviewGalleryPage.tsx   # lazy-loaded ONLY under if (import.meta.env.DEV) at /__preview
   components/                # AuthShell (center / left / right layout), Field, SubmitButton, ErrorAlert, ResendButton… (wrapping the component library, if any)
   main.tsx, App.tsx
-.authgear/                   # manifest.json (incl. design), authflow.yaml, flow-map.md (see SKILL.md step 7)
+.authgear/                   # manifest.json (incl. design), authflow.yaml, flow-map.md (see `references/record-and-update.md`)
 ```
 
 ## React-specific gotchas

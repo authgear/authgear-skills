@@ -156,7 +156,7 @@ Some runtime behaviour is set **outside** `authentication_flow`. Read these from
   policy changes (`intent_login_flow_step_change_password.go`).
 
 Every Custom UI also handles **reauthentication** (the SDK's `reauthenticate`); don't ask whether the app uses it. See
-[Reauthentication](#reauthentication).
+`references/flow-config.md` → Reauthentication.
 
 **b. Framework and deployment target.** **Don't ask about the framework:** use React SPA (Vite, TypeScript; static
 files calling the Authentication Flow API from the browser), unless the user already named another framework. State it
@@ -243,7 +243,7 @@ set up the defaults.
   - None listed, but a chosen flow reaches `oauth`: don't ask. Leave social login out of the UI, and say in the screen plan
     that adding a provider in the Portal (Authentication → Social / Enterprise Login) and updating the UI brings it back.
 - **Hosting domain:** don't ask now. Nobody knows the deployed host before deploying: test on `localhost` (step 6) and
-  choose the domain in step 8. In step 2, just warn about the [Cross-site limitations](#cross-site-limitations) that
+  choose the domain in step 8. In step 2, just warn about the cross-site limitations (`references/flow-config.md`) that
   apply to *this* config, if the UI ends up on a domain outside Authgear's site.
 - **Project name:** don't ask. Use `<project ID>-custom-ui` (the project ID from the config or the Portal MCP server;
   lowercase, dashes only), unless the user already named one. It becomes the `package.json` name, the deploy name (e.g.
@@ -268,7 +268,7 @@ Read `references/flow-config.md` and do the following:
 4. Run the **review checklist** in `references/flow-config.md`. It covers missing
    `check_account_status` / `change_password` gates, `select_account`
    requirements, passkey and same-site caveats, OAuth callback needs, and
-   `link`-form OTP. Also check the [Cross-site limitations](#cross-site-limitations) that apply to this config (the domain is chosen in step 8).
+   `link`-form OTP. Also check the cross-site limitations (`references/flow-config.md`) that apply to this config (the domain is chosen in step 8).
    **Custom UI must be on the plan** (`oauth.client.custom_ui_enabled`, `pkg/lib/config/feature_oauth.go`); otherwise
    every Custom UI URI is rejected with "custom ui is disallowed", which would only show at step 6, after the build. The
    feature config isn't in `authgear.yaml`: if a client already has a Custom UI URI or `ui.custom_ui_endpoints` is set,
@@ -332,31 +332,8 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
    (`ui-implementation.md` §15). Use labelled inputs, the correct `autocomplete` attribute on each field (`username`,
    `current-password`, `new-password`, `one-time-code`, `webauthn`), and visible focus states. Make the layout work on
    mobile.
-8. **Unit tests for the integration code.** Write them alongside each piece (and commit them with it), so a later update
-   that breaks the integration fails a test instead of failing for real users. They run offline: mock `fetch` and the
-   websocket, never call Authgear. Cover what talks to Authgear, not visual details:
-   - **API client:** the exact request bodies. Create sends `type`, `name` and `url_query` in the body; `account_recovery`
-     strips `x_ref` from `url_query`; inputs carry `state_token`; the recovery-code input works without one; error
-     responses become the typed error with `reason` / `info`.
-   - **Each screen's input:** the exact JSON it submits, especially the errata in `references/authflow-api.md` (`index`,
-     `channel` only with several channels, `target` only when the option has none, `{ resend: true }`, `{ query }` for
-     OAuth, `request_device_token` on the completing input, …).
-   - **Flow runner dispatch:** given a response fixture for every screen in the plan, the right screen renders;
-     `finished` navigates to `finish_redirect_uri`; recovery's `finished` shows the success screen; an unknown step shows
-     the fallback screen.
-   - **Rejected input:** feed a wrong password or code reply, with **both** `error` and the current `result`
-     (`references/authflow-api.md` errata), through the real client and runner; the same screen stays and shows the message.
-   - **OAuth state:** adds a `state` only when absent, keeps Authgear's, changes no other parameter; the callback rejects a
-     missing or wrong `state` and sends the query unchanged.
-   - **Link pages:** `/reset-password` sends the code without a `state_token`; `/login-link` calls inspect on load and
-     approve **only** after the button click (a test that fails if approve runs on load).
-   - **Entry and storage rules:** `urlQuery` capture and override (`ui-implementation.md` §2), Back/reload resume, the
-     "start from your app" case.
-   - **Errors and i18n:** each mapped `reason` (and `info.cause.kind`) gives the right translation key; locale resolution
-     from `ui_locales`; every translation file has the same keys.
-
-   Build the fixtures from the upstream spec and the source's `json` tags (and, after the browser test, from real
-   responses with tokens and personal data removed). Keep them in one place, e.g. `src/authflow/__fixtures__/`.
+8. **Unit tests for the integration code** (`ui-implementation.md` §16). Write them alongside each piece and commit them
+   with it. They run offline and never call Authgear.
 
 ### 6. Verify locally
 
@@ -364,88 +341,9 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
    doesn't include the `/__preview` gallery: grep the built JS for a string only the gallery or its fixtures contain
    (e.g. a fixture's state token prefix, or a toolbar label).
 2. Start the dev server and share the `/__preview` URL, so the user can check every screen before any Portal setup.
-3. **Test against Authgear.** This needs a **test client**: a Single Page Application client named for local Custom UI
-   testing, with its own Custom UI URI set to the local entry URL (e.g. `http://localhost:5173/login`) and a redirect URI
-   registered (any URL, since the code isn't exchanged). Never point an existing production client at localhost, and
-   don't use the built-in `tester` client (it has no Custom UI URI of its own).
-
-   Ask **one** question with AskUserQuestion covering both the client and the test: "Test in a browser (Recommended)": you
-   create the test client (with the Portal MCP server; the answer is the confirmation) and drive the flows in a browser
-   (e.g. Chrome DevTools MCP or the `agent-browser` skill; an isolated profile if the tool supports one); or "I'll test
-   manually": you create the client and give them the test URL and a checklist. Say in the question that testing signup
-   **creates real users** in their project. Without a browser tool, offer only the manual option's wording. Without the
-   Portal MCP server, create the client in the Portal with your browser tools (`references/portal-mcp.md` → Fallback):
-   Applications → Add → Single Page Application, then Custom UI → Custom UI URI. Without browser tools, give the user
-   those steps and ask for its client ID. If saving the Custom UI URI fails with "custom ui is disallowed", Custom
-   UI isn't on their plan (`oauth.client.custom_ui_enabled` in `pkg/lib/config/feature_oauth.go`): they contact
-   Authgear support.
-
-   If a reachable flow sends email or SMS codes and `test_mode` isn't already on, add a second question to the same
-   call: turn on **OTP test mode** while testing (docs: `faq-for-authentication/otp-test-mode`), or send real codes that
-   the user types into the browser themselves. Test mode takes a `fixed_code` for matching targets under `test_mode.oob_otp`, and
-   `suppressed` rules under `test_mode.email` / `sms` / `whatsapp`. Recommend rules scoped to test targets (e.g.
-   `^[^@]+@example\.com$` and a test number range) and say which targets match: any other address still gets a real
-   message, and the fixed code is rejected for it. If the user asks for every target, explain that anyone can then use
-   the fixed code on the project until it's turned off. Suppressing email also stops reset-link emails.
-
-   Test authorize URL:
-   `{endpoint}/oauth2/authorize?client_id={client_id}&redirect_uri={a registered redirect URI}&response_type=code&scope=openid+offline_access&code_challenge={challenge}&code_challenge_method=S256`.
-   Generate the PKCE pair yourself: a random `code_verifier` (43–128 chars), and `code_challenge` =
-   base64url(SHA-256(verifier)) without padding. Public clients are rejected without `code_challenge`. Opening `/login`
-   directly, without the authorization query, cannot finish a flow.
-
-   On "Test in a browser", drive the real flows from the test authorize URL above:
-   - **Each entry flow**, as far as you can go: the first screen renders the options from the config; moving between
-     entry routes keeps the authorization query; Back and reload resume the flow instead of restarting it.
-   - **Errors (required; mocks can't prove this):** submit a wrong password or an invalid code. The same screen stays
-     and shows the mapped message, not raw server text and not nothing.
-   - **Finish:** the browser ends at the test client's redirect URI with a `code` (and the `state` you sent).
-   - **Link pages**, if built: open `/reset-password?code=invalid` and `/login-link?code=invalid` and check that each
-     shows the "invalid or expired link" message (this works from localhost, since the test client's Custom UI URI allows
-     its origin). Real links only reach these pages once the project's pages are set (step 8), because the keys are
-     project-wide. Don't set them to `localhost` unless the user confirms the project has no real users, and restore them afterwards.
-     Until then, a real emailed link opens Authgear's own page (e.g. `{endpoint}/authflow/v2/reset_password?code=…`).
-     To test it on the Custom UI without changing the project, keep the code and open
-     `http://localhost:5173/reset-password?code=…` instead (codes are single-use).
-   - **Reauth:** it needs an ID token. Do the PKCE exchange inside the browser page (verifier in the page's
-     `sessionStorage`, never in a file): sign in, exchange the code at `{endpoint}/oauth2/token`, then open the authorize
-     URL with `id_token_hint={id_token}&max_age=0`. Do the exchange and the navigation in one in-page script that
-     returns nothing, so no token is printed. Check that the reauth screen appears and finishes at the redirect URI.
-   - **"Continue as …"** (`select_account`): it appears only when the browser sends Authgear's session cookie with the
-     API call. If it never appears after a finished sign-in, list the **names and domains** of the browser's cookies, never
-     their values (e.g. Playwright's `context.cookies()`, mapped to `name` and `domain`). No session cookie usually means the host isn't same-site with Authgear, or the cookie was
-     rejected (e.g. a self-hosted `http.cookie_domain` that includes a port). Report it rather than changing project
-     settings; the UI code isn't the cause.
-   - **Every step:** no console errors, no CORS failures, and no unexpected 4xx/5xx in the network log (read the error
-     `reason` when there is one).
-   - Screenshots of the main screens at mobile and desktop width, in each colour scheme the UI can show, and in a second language if
-     there is one. Review them against the design baseline (`ui-implementation.md` §15) and fix what looks off.
-   - **Every state of a screen, not only the first:** open each tab (e.g. Email and Phone), option list and dropdown,
-     fill each field, and screenshot those states too. A control that only appears after a click can be broken while
-     the first state looks fine.
-   - **Hover and cursor:** a screenshot doesn't show the cursor. Check in the page (e.g. `getComputedStyle(el).cursor`)
-     that every button, tab, option, checkbox and link shows `pointer`, and disabled controls don't.
-   - **Focus ring after a click:** click each tab and option with the mouse, then check that the focused element has no
-     outline (`getComputedStyle(document.activeElement).outlineStyle`), and that Tab still shows one
-     (`ui-implementation.md` §15, Controls).
-
-   Credentials and secrets: real passwords, codes and tokens never enter the conversation, files or commits.
-   - **You may type:** a deliberately wrong password or code, a throwaway password you generate for a new test user, and
-     the test-mode `fixed_code`.
-   - **The user types, in the browser window:** the password of an existing **test** account (never their real account),
-     a real OTP, an OAuth provider login, a passkey prompt, a CAPTCHA. Pause, say which field to fill, and continue when
-     they say it's done. Don't read the field's value back or screenshot it unmasked.
-   - If the browser has no window the user can reach, leave those steps to the manual checklist.
-
-   Fix what the test finds and commit the fixes (see "Commit step by step"). For a manual test, give the user a short
-   checklist covering the same points.
-
-   When testing ends, close the tabs or browser that you opened (never the user's own), stop the dev server, and delete the browser tool's output from the project
-   (e.g. a `.playwright-mcp/` folder of screenshots and logs; some tools only write inside the project). Then tell the
-   user what is still in their project (test mode, the test client, test users) and ask whether to remove it. If they already asked you to clean up, that
-   is the answer. Test users can't be removed through MCP: delete them in the Portal (User
-   Management) with your browser tools, after the user confirms which ones, or ask the user to. Keep the
-   test client if step 8 or a later test still needs it.
+3. **Test against Authgear**, following `references/verify.md`: ask how to test, set up a localhost test client, run every
+   flow including a rejected password or code, then clean up. Never point an existing production client at localhost.
+   Real passwords, codes and tokens never enter the conversation, files or commits.
 
 ### 7. Record what was built (required)
 
@@ -453,172 +351,26 @@ Write a `.authgear/` folder at the project root. A later update run
 depends on it. It is a hidden folder, so make sure no ignore rule excludes it
 (`.gitignore`, deploy ignore files), and commit it (see "Commit step by step"):
 
-- `.authgear/authflow.yaml`: the exact YAML that this build implements, verbatim.
-- `.authgear/manifest.json`:
-  ```json
-  {
-    "skill": "authgear-build-custom-ui",
-    "projectName": "<the name from step 1c>",
-    "framework": "react-spa",
-    "ui": { "styling": "tailwindcss", "components": "radix-ui", "i18n": "i18next", "languages": ["en"] },
-    "design": {
-      "layout": "left",
-      "roundness": "medium",
-      "density": "standard",
-      "headingFont": "System",
-      "bodyFont": "System",
-      "colorScheme": "auto"
-    },
-    "deployTarget": "cloudflare",
-    "authgearEndpoint": "https://myproject.authgear.cloud",
-    "authgearProjectId": "<project ID, if read through the Portal MCP server>",
-    "entryFlows": {
-      "login": { "type": "login", "name": "default", "route": "/login" },
-      "signup": { "type": "signup_login", "name": "default", "route": "/signup" },
-      "reauth": { "type": "reauth", "name": "default", "route": "/login" },
-      "forgotPassword": { "type": "account_recovery", "name": "default", "route": "/forgot-password" }
-    },
-    "linkPages": { "accountRecovery": "/reset-password", "loginLink": "/login-link" },
-    "deploy": { "name": "<worker/project name>", "url": "<deployed URL, after step 8>" },
-    "builtAt": "<ISO date>"
-  }
-  ```
-- `.authgear/flow-map.md`: for each flow, the step tree from the YAML
-  (each step's JSON pointer, e.g. `/login_flows/0/steps/0/one_of/1/steps/0`), the
-  screen it produces, the source file(s) that implement it, and the test file(s) that cover it. Also list the
-  accepted warnings from step 2 and the reason each was accepted.
-  Write it from the code, not from the plan: check that every named file exists, that each screen title matches the
-  locale file, and that each row describes a screen that was actually built. A later update run trusts this map.
+- `authflow.yaml`: the exact YAML that this build implements, verbatim.
+- `manifest.json`: the choices made in this run.
+- `flow-map.md`: which screen, source file and test implements each step.
+
+Follow the formats in `references/record-and-update.md`.
 
 ### 8. Deploy
 
-If the user chose **Build only** (step 1b), don't deploy. Give the host requirements listed there, and tell them to set
-the project's Custom UI pages (below) once they've deployed.
-
-Otherwise, follow the deploy reference (`references/deploy/cloudflare.md`, or for another platform the mapping agreed in
-step 1b). Before publishing, ask **one** AskUserQuestion call with these questions together, so the user answers once:
-- **Deploy:** publish now? It creates public infrastructure on their account. If the Authgear endpoint is local or
-  private (e.g. `http://*.localhost`, a LAN address), say in the question that the deployed UI will only work from this
-  machine while that server runs (the endpoint is built into the bundle, and browsers may block or prompt for a public
-  site calling a local address). Offer to set up the deploy config without publishing.
-- **Domain:** the deploy reference's domain choice (e.g. `*.workers.dev` for now, or a custom domain).
-- **Custom UI pages:** point the project's sign-in page, and the link pages if built, at the deployed URLs? Say what it
-  means: sign-in for **every** client (including the Portal's `tester` and dynamically registered clients), and reset /
-  login links for every client (including Admin-API resets), go to the Custom UI. If a key is already set to another URL,
-  name it in the question. If a production client still has its own Custom UI URI (e.g. from an earlier setup), add an
-  option to clear it.
-
-After deploying:
-- Give the deployed URL.
-- If the user agreed, set the project's **Custom UI pages**: `authentication` → the entry route (e.g.
-  `https://<host>/login`), plus `account_recovery` → `https://<host>/reset-password` and `login_link` →
-  `https://<host>/login-link` if those pages were built. With the Portal MCP server, set them yourself (the answer above
-  is the confirmation); otherwise give the exact YAML for Advanced → Edit Config, e.g.
-  ```yaml
-  ui:
-    custom_ui_endpoints:
-      authentication: https://<host>/login
-      account_recovery: https://<host>/reset-password
-      login_link: https://<host>/login-link
-  ```
-  merged into the existing `ui:` section (keep its other keys). Saving fails with "custom ui is disallowed" if Custom UI
-  isn't on their plan. The project page doesn't make its origin a valid redirect URI; that's fine, since the Custom UI
-  doesn't need one. The test client from step 6 keeps its own localhost Custom UI URI; offer to delete that client when
-  the user no longer needs it.
-- Repeat the step 6 test against the deployed URL (browser test with the same consent, if the user agreed), with one of
-  the user's real clients, including a real reset link and login link if those pages were built.
+Follow `references/deploy-and-hand-off.md`. Before publishing, ask one AskUserQuestion call covering whether to publish,
+the domain, and whether to point the project's Custom UI pages at the deployed URLs. On **Build only**, don't deploy;
+give the host requirements instead.
 
 ### 9. Hand-off checklist
 
-Finish with a short checklist of the Portal / provider settings that this build
-depends on. Include only the items that apply, and mark the ones already done through the Portal MCP server:
-- **Custom UI enabled on the plan** (`custom_ui_enabled`): if saving fails with "custom ui is disallowed", or the Custom
-  UI section is missing on the Applications pages, contact Authgear support.
-- **The project's Custom UI pages** (step 8): sign-in, and the link pages if built, point at the deployed URLs. Authgear
-  sends sign-ins and links there, and allows their origins for CORS.
-- **Authorized redirect URIs** for the user's app. The Custom UI doesn't need one for itself.
-- **OAuth providers.** Add `{custom-ui-origin}/oauth-callback` to each provider's own
-  console as an authorized redirect URI. This is not Authgear's `/sso/oauth2/callback/...` URL.
-- **Bot protection site key**, if the YAML enables `bot_protection`. Add the Custom UI's hostnames (and `localhost`) to
-  the key's allowed hostnames at Cloudflare Turnstile / Google reCAPTCHA.
-- **Hosting domain.** See [Cross-site limitations](#cross-site-limitations).
-- **Mobile apps**, if passkeys are used inside a native app's WebView. Portal: Applications → the native app client →
-  Passkeys & passwords in mobile apps → Add iOS app / Add Android app (needs a custom domain). With the Portal MCP server,
-  add them yourself (`x_native_apps`) once the user gives the app details. This is in addition to the
-  domain rule (`authflow-api.md` → passkey erratum).
-
-## Cross-site limitations
-
-If the Custom UI is **cross-site** with Authgear (a different registrable domain, e.g. `*.workers.dev` vs
-`*.authgear.cloud`), sign-in still works, but these features don't:
-
-| Feature | Why |
-|---------|-----|
-| `select_account` ("Continue as …") | The Authgear session cookie isn't sent cross-site, so the option never appears |
-| Passkeys (`passkey`, `primary_passkey`, `prompt_create_passkey`) | The browser rejects Authgear's `rpId` from another site (see the passkey erratum; this is even stricter than same-site) |
-| SSO across apps (Authgear session) | The session cookie set at the end of the flow may be dropped as a third-party cookie |
-| "Remember this device" (`device_token`) | Same reason: the device-token cookie may be dropped |
-
-In step 2, if the YAML uses any of these, warn the user that they only work when the UI is hosted on a domain within
-Authgear's site (a custom domain), not on a platform default such as `*.workers.dev`. The domain itself is chosen in step 8:
-offer a same-site custom domain there, or ask them to accept the limitation (record it in `flow-map.md`).
-
-## Reauthentication
-
-Every Custom UI supports it. When the user's app asks a signed-in user to confirm their identity again (e.g. the SDK's
-`reauthenticate`), Authgear redirects to the same Custom UI sign-in page. It forwards `id_token_hint` (but not `prompt`).
-
-- Detect `id_token_hint` in the authorization query, and create a **`reauth`** flow (one defined in `reauth_flows`; a
-  generated one isn't supported, see step 1a) instead of `login`, still sending `url_query` in the body.
-- The flow must start with an `identify` step using `identification: id_token`, as the generated one does
-  (`generate_config_reauth_flow.go`; use it as the model when drafting a definition). That step completes by itself from the session's `id_token_hint`, so the user
-  normally sees only the `authenticate` screens (password, OTP, TOTP, passkey…). Don't show an identifier field.
-  A custom reauth flow without that step has no user to authenticate; flag it as an error.
-- `reauth_flows` allow only `identify` (`id_token`) and `authenticate` steps (no `recovery_code` / `device_token`).
-  Run the review checklist's **Errors** and **Notes** on them, but **not** its Security items:
-  `check_account_status`, `change_password` and `terminate_other_sessions` aren't allowed in a reauth flow, so suggesting
-  them would produce YAML that Authgear rejects.
-- Record it as an entry flow in `manifest.json` (e.g. `"reauth": { "type": "reauth", "name": "default", "route": "/login" }`).
-- Sources: `docs/specs/authentication-flow.md` (type: reauth),
-  `pkg/lib/authenticationflow/declarative/intent_reauth_flow_step_identify.go`, and `generate_config_reauth_flow.go`.
+Finish with the checklist in `references/deploy-and-hand-off.md`, with only the items that apply.
 
 ## Updating an existing Custom UI
 
-When the user provides a new YAML (or asks to "update the custom UI"):
-
-1. Read `.authgear/manifest.json`, `authflow.yaml` and `flow-map.md`. With the Portal MCP server, read the current config
-   through it (the project in `authgearProjectId`, or choose one as in `references/portal-mcp.md`) instead of asking for
-   the new YAML. If it isn't connected, offer it once, as in step 1a, unless the user already gave the new YAML.
-   Then read the project's current source, because the user may have edited it.
-   Don't ask the framework or UI-stack questions again, and **don't re-run the visual design picker** unless the user
-   explicitly asks to restyle or redesign the UI. Build new screens with the styling, component library, `AuthShell`
-   layout, and `src/theme.css` tokens already in `manifest.ui` / `manifest.design` (older manifests without `ui` or
-   `design`: infer them from `package.json`, `src/theme.css`, and the existing components). Add new screens to the
-   `/__preview` fixtures.
-2. Diff the new YAML against `.authgear/authflow.yaml` **semantically**.
-   Compare by flow `type`+`name` and step position or `name`, not by text lines. Classify each change:
-   - **Added screens**: a new step type, identification, authentication, or nested branch.
-   - **Removed screens**: delete the component and its route/dispatch case, unless it is still reachable from another flow.
-   - **Changed parameters**: e.g. `target_step`, `optional`, `bot_protection`,
-     `allowed_channels`, form fields, or flow renames. Usually these only change config or dispatch.
-   - **Link changes**: e.g. `email_otp_mode` switching to `login_link`, or recovery gaining a link channel. Add or remove
-     the matching link page, and set or clear the project's page in step 8. Removing a page means clearing
-     its key first, or links break.
-   - **Entry-flow changes**: a new or renamed flow, or a change of `signup` ↔ `signup_login`. If the new YAML no longer defines a flow the UI uses (removed, or left to be generated), stop and handle it as in step 1a.
-3. Re-run the review checklist (step 2) on the new YAML. Show the user the change
-   plan: files to add, change, and delete, plus new warnings. Get confirmation with AskUserQuestion.
-4. Apply the changes. Keep the user's custom edits (styling, copy) unless they conflict. Add every new string to **all** translation files, using the i18n approach in `manifest.ui`.
-   Run the existing unit tests **before** changing anything (a failing baseline means the project was already broken;
-   tell the user). Add or update tests for every added or changed screen, and delete tests only for removed screens.
-   Never weaken or delete a test just to make it pass: a failure means the change broke the integration, unless the
-   behaviour change is intended, in which case say so in the commit message.
-5. Verify (step 6). Then overwrite `authflow.yaml`, update `manifest.json`
-   (`builtAt`, `entryFlows`) and `flow-map.md`.
-6. Ask whether to redeploy. If yes, follow step 8. If production clients still use their own Custom UI URI (an earlier
-   build), offer to switch to the project's Custom UI pages as in step 8.
-
-When the framework or deploy target changes, treat it as a new project. Reuse the
-screen plan and the copy, not the code.
+When the user provides a new YAML or asks to update the Custom UI, follow `references/record-and-update.md` → Updating.
+It compares the new config with `.authgear/`, agrees on a change plan, and changes only what's needed.
 
 ## References
 
@@ -630,6 +382,9 @@ screen plan and the copy, not the code.
 | `references/authflow-api.md` | Step 5. Source map (which upstream file answers which question) and verified errata. |
 | `references/ui-implementation.md` | Step 5. Rules for browser-side Custom UIs: url_query, CORS, state tokens, OAuth round trip, finish, OTP cooldown, passkeys, bot protection, visual baseline. |
 | `references/error-handling.md` | Step 5. Links to the error sources, mapping rules, and gotchas (InvariantViolated causes, lockout vs rate limit). |
+| `references/verify.md` | Step 6, and after deploying. Test client, OTP test mode, the browser test, credentials, cleanup. |
+| `references/record-and-update.md` | Step 7 and every update. Formats of the `.authgear/` files, and the update procedure. |
+| `references/deploy-and-hand-off.md` | Steps 8 and 9. Deploy questions, the project's Custom UI pages, hand-off checklist. |
 | `references/portal-mcp.md` | Whenever the Authgear Portal MCP server is connected: reading the config (step 1a, updates) and making config changes. |
 | `references/frameworks/react-spa.md` | Step 4 when the framework is React (SPA). Links to the official docs, scaffold requirements, and dev-only `/__preview` gallery. |
 | `references/deploy/cloudflare.md` | Step 8 when the target is Cloudflare. Links to the official docs and the deploy requirements. |
