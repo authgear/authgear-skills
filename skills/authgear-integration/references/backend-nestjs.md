@@ -13,13 +13,15 @@ module, a guard and decorators. Resource server only: users log in through a fro
 - Node.js 22+ (the starter's `.tool-versions` pins 22).
 - `@nestjs/config` 4 to read the environment.
 
-## Prerequisites in the Portal
+## Prerequisites in Authgear
 
 The API uses the frontend application's tokens; it needs no application of its own.
 
-1. Open the frontend's application (SPA or mobile app) → **Settings** → **Access Token** → turn on
-   **Issue JWT as access token** → **Save**. Opaque tokens are always rejected with 401.
-   With the MCP server, set `issue_jwt_access_token: true` on that client ([setup-mcp.md](setup-mcp.md)).
+1. Turn on **Issue JWT as access token** for the frontend's application (SPA or mobile app). Opaque tokens are always
+   rejected with 401.
+   - Recommended: through the MCP server, set `issue_jwt_access_token: true` on that client
+     ([setup-mcp.md](setup-mcp.md)).
+   - In the Portal: open the application → **Settings** → **Access Token**, turn it on, then **Save**.
 2. Note the **Endpoint** (e.g. `https://myapp.authgear.cloud`) and, optionally, the frontend's **Client ID**.
 
 The SDK always expects `aud` = the endpoint. It cannot validate tokens bound to an API resource (frontend `resource`
@@ -196,10 +198,11 @@ on a single-page application, set `ENDPOINT` and `CLIENT_ID` in the file, serve 
 ```bash
 curl -i http://localhost:3000/health                                  # 200 {"status":"ok"}
 curl -i http://localhost:3000/me                                      # 401 Missing bearer token
-curl -i http://localhost:3000/me -H "Authorization: Bearer <TOKEN>"   # 200 {"sub":"...",...}
 ```
 
-Authgear has no password grant; get test tokens from a frontend SDK login.
+Test the signed-in case from the frontend: after login, `authgear.fetch("http://localhost:3000/me")` returns 200
+`{"sub":"...",...}`. Authgear has no password grant. To inspect a token's claims, see "Test with a real token" in
+[backend-jwt.md](backend-jwt.md).
 
 ## Common errors
 

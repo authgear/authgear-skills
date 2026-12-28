@@ -65,15 +65,14 @@ ui.custom_ui_endpoints (account_recovery, login_link) if set, otherwise Authgear
   client (step 6), so real users are never sent to `localhost`, or when the user explicitly wants different clients on
   different UIs. Both are rejected with "custom ui is disallowed" when Custom UI isn't on the plan; switching from one
   to the other doesn't get around that.
-- **Change the config through the Portal MCP server; never ask the user to edit raw config keys.** If the agent has its
-  tools (`list_projects`, `get_project_config`, `update_project_config`), read the config through it and make the changes
-  this skill needs (flow definitions, the test client, the project's Custom UI pages, native apps) yourself, after
-  confirmation (`references/portal-mcp.md`). Secrets (e.g. OAuth providers), templates and domains still go through the
-  Portal. If it isn't connected, offer it **once**, at step 1a; if the user declines, don't offer it again (MCP servers
-  usually can't be added mid-session). Without it, name the Portal screen, using its labels (e.g. **Applications → the
-  client → Custom UI → Custom UI URI**). The flow definitions and the project's Custom UI pages have no Portal UI: give
-  the exact YAML for **Advanced → Edit Config** and say where it goes. Other settings with no Portal UI (the flow
-  allowlist, flow groups): work within them and don't mention them. Keep raw key names out of what you say to the user.
+- **Change the config through the Portal MCP server** (`list_projects`, `get_project_config`, `update_project_config`),
+  after confirmation, following `references/portal-mcp.md`. If it isn't connected, offer it **once**, at step 1a. The
+  fallback is the Portal in a browser with your browser tools, then asking the user to do it. Secrets (e.g. OAuth
+  providers), templates and domains always go through the Portal.
+  When the user does it, name the Portal screen by its labels (e.g. **Applications → the client → Custom UI → Custom UI
+  URI**). Flow definitions and the project's Custom UI pages have no screen: give the exact YAML for **Advanced → Edit
+  Config** and say where it goes. Work within other settings that have no screen (the flow allowlist, flow groups)
+  without mentioning them. Otherwise, keep raw key names out of what you say to the user.
 - **Commit step by step, in the generated project.** Don't leave all the work unstaged for one commit at the end. Commit
   each completed, working unit as you go, so the user can review, bisect and revert:
   - New project: if the project isn't inside a git repository, run `git init` when scaffolding (step 4). If it's inside the
@@ -105,7 +104,7 @@ If several projects match, ask the user which one to update.
 
 **a. The config (required).** **With the Portal MCP server**, choose the project and read its `authgear.yaml` through
 it (`references/portal-mcp.md`); don't ask the user for the file. If it isn't connected, first offer to connect it
-(`references/portal-mcp.md` → Connecting it). If they decline, ask for their **whole `authgear.yaml`**, as
+(`references/portal-mcp.md` → Connecting it). If they pick the browser instead, read it there. Otherwise, ask for their **whole `authgear.yaml`**, as
 a file path or pasted, and tell them where to find it. Don't search the workspace for one; use the file the user gives:
 - **Authgear Portal:** open the project, then **Advanced → Edit Config** (`/project/<project id>/edit-config`). The editor
   shows the full `authgear.yaml`. Copy it **without editing anything**; the page warns about direct edits, and saving there
@@ -229,9 +228,9 @@ set up the defaults.
 - **Authgear endpoint:** use `http.public_origin` from the config, without asking. Only if the user didn't share it, ask
   them for the **Endpoint** shown on their application's page in the Portal. No trailing slash.
 - **Client:** find the clients in `oauth.clients` (`name`, `client_id`).
-  - None: ask the user to create one in the Portal (Applications) for the app that will use this Custom UI, and to share
-    the updated config or its client ID (with the Portal MCP server, read the config again instead; or create the client
-    through it, see `references/portal-mcp.md`).
+  - None: with the Portal MCP server, create the client for the app that will use this Custom UI
+    (`references/portal-mcp.md`). Without it, create one in the Portal (Applications) with your browser tools, or ask the
+    user to create it and share its client ID.
   - Exactly one: use it; just mention which.
   - More than one: don't ask which; the project sign-in page applies to all of them. Just list them. If a client already
     has its own Custom UI URI pointing elsewhere, mention that it will keep using that UI.
@@ -338,16 +337,15 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
    websocket, never call Authgear. Cover what talks to Authgear, not visual details:
    - **API client:** the exact request bodies. Create sends `type`, `name` and `url_query` in the body; `account_recovery`
      strips `x_ref` from `url_query`; inputs carry `state_token`; the recovery-code input works without one; error
-     responses become the typed error with `reason` / `info`, including a rejected input, whose fixture has **both**
-     `error` and the current `result` (`references/authflow-api.md` errata).
+     responses become the typed error with `reason` / `info`.
    - **Each screen's input:** the exact JSON it submits, especially the errata in `references/authflow-api.md` (`index`,
      `channel` only with several channels, `target` only when the option has none, `{ resend: true }`, `{ query }` for
      OAuth, `request_device_token` on the completing input, …).
    - **Flow runner dispatch:** given a response fixture for every screen in the plan, the right screen renders;
      `finished` navigates to `finish_redirect_uri`; recovery's `finished` shows the success screen; an unknown step shows
      the fallback screen.
-   - **Rejected input:** feed a wrong password or code reply (both `error` and `result`) through the real client and
-     runner; the same screen stays and shows the mapped message.
+   - **Rejected input:** feed a wrong password or code reply, with **both** `error` and the current `result`
+     (`references/authflow-api.md` errata), through the real client and runner; the same screen stays and shows the message.
    - **OAuth state:** adds a `state` only when absent, keeps Authgear's, changes no other parameter; the callback rejects a
      missing or wrong `state` and sends the query unchanged.
    - **Link pages:** `/reset-password` sends the code without a `state_token`; `/login-link` calls inspect on load and
@@ -376,14 +374,15 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
    (e.g. Chrome DevTools MCP or the `agent-browser` skill; an isolated profile if the tool supports one); or "I'll test
    manually": you create the client and give them the test URL and a checklist. Say in the question that testing signup
    **creates real users** in their project. Without a browser tool, offer only the manual option's wording. Without the
-   Portal MCP server, give the Portal steps for the client (Applications → Add → Single Page Application, then Custom UI
-   → Custom UI URI) and ask for its client ID. If saving the Custom UI URI fails with "custom ui is disallowed", Custom
+   Portal MCP server, create the client in the Portal with your browser tools (`references/portal-mcp.md` → Fallback):
+   Applications → Add → Single Page Application, then Custom UI → Custom UI URI. Without browser tools, give the user
+   those steps and ask for its client ID. If saving the Custom UI URI fails with "custom ui is disallowed", Custom
    UI isn't on their plan (`oauth.client.custom_ui_enabled` in `pkg/lib/config/feature_oauth.go`): they contact
    Authgear support.
 
    If a reachable flow sends email or SMS codes and `test_mode` isn't already on, add a second question to the same
    call: turn on **OTP test mode** while testing (docs: `faq-for-authentication/otp-test-mode`), or send real codes that
-   the user reads to you. Test mode takes a `fixed_code` for matching targets under `test_mode.oob_otp`, and
+   the user types into the browser themselves. Test mode takes a `fixed_code` for matching targets under `test_mode.oob_otp`, and
    `suppressed` rules under `test_mode.email` / `sms` / `whatsapp`. Recommend rules scoped to test targets (e.g.
    `^[^@]+@example\.com$` and a test number range) and say which targets match: any other address still gets a real
    message, and the fixed code is rejected for it. If the user asks for every target, explain that anyone can then use
@@ -410,10 +409,11 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
      `http://localhost:5173/reset-password?code=…` instead (codes are single-use).
    - **Reauth:** it needs an ID token. Do the PKCE exchange inside the browser page (verifier in the page's
      `sessionStorage`, never in a file): sign in, exchange the code at `{endpoint}/oauth2/token`, then open the authorize
-     URL with `id_token_hint={id_token}&max_age=0`. Check that the reauth screen appears and finishes at the redirect URI.
+     URL with `id_token_hint={id_token}&max_age=0`. Do the exchange and the navigation in one in-page script that
+     returns nothing, so no token is printed. Check that the reauth screen appears and finishes at the redirect URI.
    - **"Continue as …"** (`select_account`): it appears only when the browser sends Authgear's session cookie with the
-     API call. If it never appears after a finished sign-in, list the browser's cookies (e.g. Playwright's
-     `context.cookies()`). No session cookie usually means the host isn't same-site with Authgear, or the cookie was
+     API call. If it never appears after a finished sign-in, list the **names and domains** of the browser's cookies, never
+     their values (e.g. Playwright's `context.cookies()`, mapped to `name` and `domain`). No session cookie usually means the host isn't same-site with Authgear, or the cookie was
      rejected (e.g. a self-hosted `http.cookie_domain` that includes a port). Report it rather than changing project
      settings; the UI code isn't the cause.
    - **Every step:** no console errors, no CORS failures, and no unexpected 4xx/5xx in the network log (read the error
@@ -429,17 +429,22 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
      outline (`getComputedStyle(document.activeElement).outlineStyle`), and that Tab still shows one
      (`ui-implementation.md` §15, Controls).
 
-   Credentials and secrets: ask the user for a **test** account (or a test email/phone for signup); never use their real
-   account. Don't write credentials, OTP codes or the PKCE verifier into files or commits. When a step needs something only
-   the user has (an OTP from their inbox or phone, an OAuth provider login, a passkey prompt, a CAPTCHA), pause and ask
-   them to give you the code or complete that step in the browser, then continue.
+   Credentials and secrets: real passwords, codes and tokens never enter the conversation, files or commits.
+   - **You may type:** a deliberately wrong password or code, a throwaway password you generate for a new test user, and
+     the test-mode `fixed_code`.
+   - **The user types, in the browser window:** the password of an existing **test** account (never their real account),
+     a real OTP, an OAuth provider login, a passkey prompt, a CAPTCHA. Pause, say which field to fill, and continue when
+     they say it's done. Don't read the field's value back or screenshot it unmasked.
+   - If the browser has no window the user can reach, leave those steps to the manual checklist.
 
    Fix what the test finds and commit the fixes (see "Commit step by step"). For a manual test, give the user a short
    checklist covering the same points.
 
-   When testing ends, close the browser, stop the dev server, and delete the browser tool's output from the project
+   When testing ends, close the tabs or browser that you opened (never the user's own), stop the dev server, and delete the browser tool's output from the project
    (e.g. a `.playwright-mcp/` folder of screenshots and logs; some tools only write inside the project). Then tell the
-   user what is still in their project (test mode, the test client, test users) and ask whether to remove it. Keep the
+   user what is still in their project (test mode, the test client, test users) and ask whether to remove it. If they already asked you to clean up, that
+   is the answer. Test users can't be removed through MCP: delete them in the Portal (User
+   Management) with your browser tools, after the user confirms which ones, or ask the user to. Keep the
    test client if step 8 or a later test still needs it.
 
 ### 7. Record what was built (required)
@@ -538,7 +543,8 @@ depends on. Include only the items that apply, and mark the ones already done th
   the key's allowed hostnames at Cloudflare Turnstile / Google reCAPTCHA.
 - **Hosting domain.** See [Cross-site limitations](#cross-site-limitations).
 - **Mobile apps**, if passkeys are used inside a native app's WebView. Portal: Applications → the native app client →
-  Passkeys & passwords in mobile apps → Add iOS app / Add Android app (needs a custom domain). This is in addition to the
+  Passkeys & passwords in mobile apps → Add iOS app / Add Android app (needs a custom domain). With the Portal MCP server,
+  add them yourself (`x_native_apps`) once the user gives the app details. This is in addition to the
   domain rule (`authflow-api.md` → passkey erratum).
 
 ## Cross-site limitations
@@ -582,7 +588,7 @@ When the user provides a new YAML (or asks to "update the custom UI"):
 
 1. Read `.authgear/manifest.json`, `authflow.yaml` and `flow-map.md`. With the Portal MCP server, read the current config
    through it (the project in `authgearProjectId`, or choose one as in `references/portal-mcp.md`) instead of asking for
-   the new YAML.
+   the new YAML. If it isn't connected, offer it once, as in step 1a, unless the user already gave the new YAML.
    Then read the project's current source, because the user may have edited it.
    Don't ask the framework or UI-stack questions again, and **don't re-run the visual design picker** unless the user
    explicitly asks to restyle or redesign the UI. Build new screens with the styling, component library, `AuthShell`

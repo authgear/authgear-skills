@@ -15,15 +15,16 @@ offline, against the project's JWKS. Token sessions only. For cookie sessions us
 | PHP | `firebase/php-jwt` 7.3, `guzzlehttp/guzzle` 7, `symfony/cache` | PHP 8.1+ |
 | ASP.NET Core | `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0 | .NET 10 |
 
-## Prerequisites in the Portal
+## Prerequisites in Authgear
 
 The backend uses the frontend application's tokens. It needs no application of its own.
 
-1. Open the frontend's application (SPA or mobile app) → **Settings**.
-2. Under **Access Token**, turn on **Issue JWT as access token** and **Save**. Without it, access tokens are opaque and
-   every request fails validation. New applications have it on. With the MCP server, set `issue_jwt_access_token: true`
-   on that client ([setup-mcp.md](setup-mcp.md)).
-3. Note the project **Endpoint**, e.g. `https://myapp.authgear.cloud`.
+1. Turn on **Issue JWT as access token** for the frontend's application (SPA or mobile app). Without it, access tokens
+   are opaque and every request fails validation. New applications have it on.
+   - Recommended: through the MCP server, set `issue_jwt_access_token: true` on that client
+     ([setup-mcp.md](setup-mcp.md)).
+   - In the Portal: open the application → **Settings** → **Access Token**, turn it on, then **Save**.
+2. Note the project **Endpoint**, e.g. `https://myapp.authgear.cloud`.
 
 Do not create an M2M application for this. M2M is only for service-to-service calls (see "Machine-to-machine tokens").
 
@@ -644,32 +645,50 @@ Controllers: `[Authorize]` / `[Authorize(Roles = "admin")]`. JwtBearer allows 5 
 
 ## Test with a real token
 
-Get a token from the frontend that already uses an Authgear SDK, after login:
+Call the API from the frontend that already uses an Authgear SDK, after login. The SDK attaches the token, so nobody
+has to copy it:
 
 ```js
 // @authgear/web or @authgear/react-native
-await authgear.refreshAccessTokenIfNeeded();
-console.log(authgear.accessToken);
+const res = await authgear.fetch("http://localhost:3001/api/me");
+console.log(res.status); // 200
 ```
+
+If the caller is a server-rendered web app (Flask, Express, …), call the API from one of its signed-in routes with the
+session's access token, and show only the status code. Remove the route after testing.
+
+You can run the unauthenticated check yourself: `curl -i http://localhost:3001/api/me` returns 401.
+
+If the signed-in call fails and the token's claims are needed, **the user** does this in their own terminal: in the
+browser's Network tab, copy the token from the request's `Authorization` header (without `Bearer `), then run the
+commands below. They print only `typ`, `iss`, `aud` and the status code, which are safe to share.
 
 ```bash
-curl -i http://localhost:3001/api/me -H "Authorization: Bearer <ACCESS_TOKEN>"
+read -rs ACCESS_TOKEN && export ACCESS_TOKEN   # paste the token, press Enter; it isn't shown
+node -e 'const [h,p]=process.env.ACCESS_TOKEN.split(".").slice(0,2).map(s=>JSON.parse(Buffer.from(s,"base64url")));console.log({typ:h.typ,iss:p.iss,aud:p.aud})'
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3001/api/me -H "Authorization: Bearer $ACCESS_TOKEN"
+unset ACCESS_TOKEN
 ```
 
-Or let the SDK attach it: `authgear.fetch("http://localhost:3001/api/me")`. Authgear has no password grant; do not
-try to get user tokens with `grant_type=password`. Decode a token at https://jwt.io to check `aud`, `iss` and `typ`.
+Decode tokens locally like this, not on a website. Authgear has no password grant; do not try to get user tokens with
+`grant_type=password`.
 
 ## Machine-to-machine tokens
 
 Only for a service (cron job, another backend, CLI) calling your API with no user. In the Portal: create an
 **API Resource** (its identifier, e.g. `https://api.example.com`, becomes `aud`), then a **Machine-to-machine**
-application allowed on it. The service gets a token with:
+application allowed on it. The service requests a token at runtime, reading the secret from its own environment or
+secret store. Write this call in the service's language; its HTTP form is:
 
-```bash
-curl -X POST https://myapp.authgear.cloud/oauth2/token \
-  -d grant_type=client_credentials -d resource=https://api.example.com \
-  -d client_id=<CLIENT_ID> -d client_secret=<CLIENT_SECRET>
+```http
+POST /oauth2/token HTTP/1.1
+Host: myapp.authgear.cloud
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&resource=https%3A%2F%2Fapi.example.com&client_id=…&client_secret=…
 ```
+
+Test it by running the service, and log only the response status, not the body: the body holds the access token.
 
 M2M tokens: `aud = ["https://api.example.com"]`, `sub = "client_id_<CLIENT_ID>"`, `scope` = the granted scopes, no
 user claims. Validate them with the same code and `AUTHGEAR_AUDIENCE=https://api.example.com`, then check `scope`.

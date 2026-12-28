@@ -1,12 +1,13 @@
 # Set up the Authgear application in the Portal
 
-Tell the user these steps when the Portal MCP server isn't connected ([setup-mcp.md](setup-mcp.md)), or for steps
-it can't do (client secrets, machine-to-machine apps). The user does them; you wait for the values.
+Use these steps when the change isn't made through MCP ([setup-mcp.md](setup-mcp.md)). Do them for the user in the
+browser ([rules](setup-mcp.md#fallback-the-portal-in-a-browser)), or give them to the user, who then sends you the client
+ID and endpoint. The user always creates the project and handles client secrets.
 
 ## Project
 
 1. Sign in at https://portal.authgear.com (or the user's self-hosted Portal).
-2. Create a project, or pick an existing one.
+2. Create a project, or pick an existing one, and tell you its project ID.
 
 The project's **endpoint** is its public origin, e.g. `https://myapp.authgear.cloud` (no trailing slash). It's shown on
 each application's Quick Start and Settings tabs.
@@ -48,11 +49,19 @@ calls and needs an API resource first. It is not used for signing users in.
 **Regular web app (OIDC tokens):** on the **Settings** tab,
 
 1. **Basic Info**: copy **Client ID** and **Endpoint**.
-2. **Client Secrets**: click **Reveal** and copy the secret. Tell the user to put it in the app's environment, never
-   in source control.
+2. **Client Secrets**: the user clicks **Reveal**, copies the secret, and pastes it into the app's environment file
+   or secret store themselves. It must not go into the chat or source control. Continue once they say it's set.
 3. **URIs**: replace `http://localhost/after-authentication` under **Authorized Redirect URIs** with the app's callback
    URL. Click **More options** and add the page users return to after logout under **Post Logout Redirect URIs**.
 4. Click **Save**.
+
+### Replace an exposed client secret
+
+If the secret was pasted into a chat, committed or logged, the user replaces it on the application's **Settings** tab:
+
+1. **Client Secrets**: click **Create new secret**, and put the new secret in the app's environment.
+2. Restart the app and check that login works.
+3. Delete the old secret. This can't be undone, and anything still using it stops working.
 
 ## Backend API that validates access tokens
 

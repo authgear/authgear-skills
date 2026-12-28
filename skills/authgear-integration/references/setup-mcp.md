@@ -1,36 +1,68 @@
 # Set up the Authgear application through the Portal MCP server
 
-The Authgear Portal MCP server lets you read and replace a project's `authgear.yaml`. Use it to create the
-application and register redirect URIs, so the user doesn't copy values from the Portal by hand. If it isn't
-connected, or the user prefers the Portal, follow [setup-portal.md](setup-portal.md) instead.
-
-Spec, for the current tools, inputs and errors:
+The Portal MCP server lets you read and replace a project's `authgear.yaml`. Its tools are `list_projects`,
+`get_project_config` and `update_project_config`; the client may prefix the names. Current tools, inputs and errors:
 https://raw.githubusercontent.com/authgear/authgear-server/main/docs/specs/portal-mcp.md
 
-## Detect it
+## Connect it
 
-Look for tools named `list_projects`, `get_project_config` and `update_project_config` whose descriptions mention
-Authgear projects and `authgear.yaml`. The client may prefix them (e.g. `mcp__authgear-portal__get_project_config`).
-
-- Reading needs the `projects:read` scope; `update_project_config` also needs `projects:write`.
-- On an authorization error, ask the user to re-authorize the server in their agent (e.g. `/mcp` in Claude Code), or
-  fall back to the Portal for that step.
-- To connect it: the server URL is the Portal origin + `/api/mcp` (`https://portal.authgear.com/api/mcp` for Authgear
-  Cloud), Streamable HTTP, OAuth sign-in. In Claude Code:
+- **Installed as the Authgear plugin:** the server is already added and only needs sign-in. Claude Code: `/mcp` → the
+  Authgear server → Authenticate. Codex: `codex mcp login authgear-portal`.
+- **Otherwise, add it first.** Claude Code:
   `claude mcp add --transport http authgear-portal https://portal.authgear.com/api/mcp`, then `/mcp` → Authenticate.
-  Some agents only load a new server after a restart.
+  Other agents: add that URL as a remote MCP server (Streamable HTTP, OAuth), following the agent's docs.
+- **Self-hosted Authgear:** the URL is the Portal origin + `/api/mcp`, if the operator has enabled it.
+
+If you can't tell which applies, give the first two. Some agents load a new server only after a restart. On an
+authorization error later, ask the user to authenticate again; writing needs the `projects:write` scope.
+
+If the user declines or connecting fails, use the browser fallback and don't offer MCP again in this session.
+
+## Fallback: the Portal in a browser
+
+With browser tools, offer to make the change in the Portal for the user, following [setup-portal.md](setup-portal.md).
+Without them, or if the user prefers, give the user those steps.
+
+- The limits and approval below apply here too; for a Portal form, show the field values instead of YAML. After saving, reload the page and check the result.
+- The user signs in themselves. Work in a tab that you opened.
+- The user handles every secret (client secrets, a social login provider's secret). Don't click **Reveal**, and don't
+  read or screenshot a page while a secret is visible.
+
+## Allowed changes
+
+This changes only the `authgear.yaml` of the project the user picks, nothing on the user's machine.
+
+- Add a client to `oauth.clients` for each app being integrated.
+- On an existing client, edit `name`, `redirect_uris`, `post_logout_redirect_uris` or `issue_jwt_access_token`.
+- When the user asks: [delete a client](#delete-a-client), [change login methods or 2FA](#change-login-methods), turn
+  public signup off or on, or [add or edit an authentication flow](#change-an-authentication-flow).
+
+Never delete a whole flow: Authgear generates a replacement for a missing `default`, so it turns nothing off. To stop
+signups, turn public signup off. The user makes any other change in the Portal.
+
+## Approve, apply, check
+
+1. **Read.** Call `get_project_config` right before editing. Keep the original YAML and its `checksum`.
+2. **Ask.** Show the project ID and the exact YAML lines that change, and wait for a clear yes to this update. Also say:
+   - who is affected: login, signup and flow changes apply to every app in the project that uses them;
+   - any comment in the YAML about those lines (e.g. "ask Kim first").
+3. **Apply.** Send the original text with only the approved lines changed, plus the checksum. Don't re-serialize it.
+4. **Check.** Read the config again. If anything but the approved lines differs, show it and offer to restore the
+   original.
+
+On a checksum conflict, start again from step 1. On a validation error, the message names the JSON pointer: fix it and
+ask again if it's in your change, otherwise stop and tell the user.
 
 ## Pick the project
 
-Call `list_projects`. It returns `project_id` and `public_origin` for each project.
+Call `list_projects`. The **endpoint** is the project's `public_origin` (no trailing slash).
 
 - One project: use it and say which.
-- Several: ask the user, one option per project (label = project ID, description = public origin).
-- None: ask the user to create a project at https://portal.authgear.com.
+- Several: ask the user (label = project ID, description = public origin).
+- None: ask the user to create one at https://portal.authgear.com, then list again. Creating a project is always the
+  user's step, never yours, in the browser either. You can write code with placeholders meanwhile.
 
-The project's **endpoint** is its `public_origin` (no trailing slash).
-
-## What the MCP server can and cannot do
+## What needs the Portal
 
 | App type | Through MCP | Needs the Portal |
 |---|---|---|
@@ -41,14 +73,11 @@ The project's **endpoint** is its `public_origin` (no trailing slash).
 | Backend API validating frontend tokens | Turn on `issue_jwt_access_token` on the frontend's client | — |
 | Machine-to-machine (`m2m`) | — | Creating it: needs an API resource and a generated secret |
 
-Secrets (`authgear.secrets.yaml`) cannot be read or set through MCP. A config change that needs a new secret is
-rejected. For those steps, send the user to the Portal (see setup-portal.md) and continue once they confirm.
+MCP can't read or set secrets, and rejects a change that needs a new one.
 
 ## Create a client
 
-1. Call `get_project_config` and keep its `checksum`.
-2. Ask the user before changing anything: say which client you will add (name, type, redirect URIs) or change.
-3. Append to `oauth.clients` a client with the same fields the Portal sets for that type. Generate `client_id` as 16
+1. Append to `oauth.clients` a client with the same fields the Portal sets for that type. Generate `client_id` as 16
    random lowercase hex characters, and check it isn't already used.
 
    Single-page app or Next.js:
@@ -83,26 +112,77 @@ rejected. For those steps, send the user to the Portal (see setup-portal.md) and
    logout redirects through Authgear's end-session endpoint. SPAs and mobile apps with refresh-token sessions (the
    default in every reference here) and Next.js never use it.
 
-4. Call `update_project_config` with the complete new YAML and the checksum. Keep every other part of the file as it
-   was: re-serialize carefully and don't reorder or drop keys.
-5. On a checksum conflict, read the config again and redo the change on the new version. On a validation error, the
-   message names the JSON pointer of the bad value; fix it and retry.
-6. Give the user the client ID and endpoint you used, and write them to the app's config (see the framework reference).
+2. Follow [Approve, apply, check](#approve-apply-check).
+3. Give the user the client ID and endpoint you used, and write them to the app's config (see the framework reference).
 
 Use the redirect URIs the framework reference lists for local development. Add production URIs when the user gives
 them.
 
 ## Change an existing client
 
-Find the client by `client_id` in `oauth.clients`, ask the user, then edit only these keys: `redirect_uris`,
-`post_logout_redirect_uris`, `issue_jwt_access_token`. Leave the rest as it is.
+Find the client by `client_id`. Renaming it changes only `name`; the `client_id` stays, so apps keep working. For a
+backend API that validates the frontend's access tokens, set `issue_jwt_access_token: true` on the frontend's client.
 
-For a backend API that validates the frontend's access tokens, set `issue_jwt_access_token: true` on the frontend's
-client. The backend needs no client of its own.
+## Delete a client
 
-## Rules
+Delete only a client the user named; never suggest it as cleanup. Ask about the deletion on its own: an earlier yes to
+something else doesn't count. Name the client (`name`, `client_id`, type, redirect URIs) and explain:
 
-- Ask before every `update_project_config` call, and say what will change.
-- Never write the MCP server URL, the checksum or any token into the user's project.
-- Before explaining or changing any other `authgear.yaml` setting, look it up in the docs
-  (https://docs.authgear.com) or the specs; don't guess what a key does from its name.
+- Nobody can log in to an app that uses this client ID, and signed-in users are signed out once their access token
+  expires. Access tokens already issued stay valid until then.
+- User accounts and other clients aren't affected.
+- To undo it, the same entry with the same `client_id` must be added back. A client with a secret may need a new one
+  from the Portal.
+- You can't see whether a live app still uses it. Point out any sign that one does, such as a production redirect URI.
+
+Show the removed YAML so the user can keep it, including any other lines that mention the client.
+
+## Change login methods
+
+Look up each key first (https://docs.authgear.com, or `pkg/lib/config/authentication.go`, `identity.go` and
+`authenticator.go` in https://github.com/authgear/authgear-server):
+
+| To change | Edit |
+|---|---|
+| Kinds of login (email/phone/username, social login, passkey, …) | `authentication.identities` |
+| Email, phone or username | `identity.login_id.keys` |
+| Password, one-time code or passkey | `authentication.primary_authenticators` |
+| SMS or WhatsApp for phone codes (default: WhatsApp first, then SMS) | `authenticator.oob_otp.sms.phone_otp_mode` |
+| 2FA | `authentication.secondary_authenticators`, `secondary_authentication_mode`, `secondary_authentication_grace_period` |
+| Public signup | `authentication.public_signup_disabled` (default `false`) |
+
+- **A key that isn't in the YAML has a default, and setting it replaces the whole default.** Without
+  `identity.login_id.keys`, email login is on; setting it to only `phone` turns email off. List every method that
+  should stay.
+- **Flows the project defines don't follow these settings.** Change the flow too if it needs it, in the same update. If
+  the signup flow doesn't get the new method, say so and ask.
+- **Requiring 2FA locks out everyone who hasn't set it up**, unless the grace period is on; with it, they set it up at
+  their next login. This also applies to a required 2FA step in a login flow. Put it in the same change, and leave it
+  out only if the user says so after hearing this:
+  ```yaml
+  authentication:
+    secondary_authentication_grace_period:
+      enabled: true      # optional end_at (RFC 3339); without it, there is no deadline
+  ```
+- Removing a method locks out users who have no other way to log in. Say so when you ask.
+- With public signup off, nobody can create their own account, including through social login or a custom signup flow.
+  Existing users still log in; new users are added in the Portal or through the Admin API.
+- The user adds a social login provider in the Portal, because it needs a secret.
+
+## Change an authentication flow
+
+1. Read the sources; don't write a flow from memory:
+   - Concepts: https://raw.githubusercontent.com/authgear/authgear-server/main/docs/specs/authentication-flow.md
+     (its `enrollment_allowed` isn't in the schema; don't use it)
+   - Schema: https://raw.githubusercontent.com/authgear/authgear-server/main/pkg/lib/config/authentication_flow.go
+2. Find the flow under `authentication_flow` by type and `name`.
+   - **It's there:** edit only the steps the user asked about.
+   - **No `default` of that type:** Authgear generates it from the project's settings. If
+     [changing login methods](#change-login-methods) is enough, do that. Otherwise, draft the full flow from the
+     matching `generate_config_*.go` in
+     https://github.com/authgear/authgear-server/tree/main/pkg/lib/authenticationflow/declarative, so only the requested
+     behaviour changes. Tell the user that later changes to login methods or 2FA won't update it.
+3. When you ask for approval, also say what users will see change, and whether a removed step makes login weaker. If the
+   project uses a Custom UI (`ui.custom_ui_endpoints`, or `x_custom_ui_uri` on a client), say that it may need new
+   screens, and suggest the `authgear-build-custom-ui` skill.
+4. Ask the user to test in a private window while staying signed in to the Portal, and offer to restore the original.

@@ -21,8 +21,7 @@ To find the source of any `reason`, search the repo for `WithReason("<Reason>")`
 
 ## Rules
 
-- Check `error` before `result`: a rejected input returns both, and `result` is the same step again
-  (`authflow-api.md` errata). A client that checks `result` first re-renders the step and shows no message.
+- Check `error` before `result`: a rejected input returns both (`authflow-api.md` errata).
 - Branch on `error.reason`. Never branch on `message`, and never show `message` to users.
 - Use one typed error class with `reason`, `code`, `info`. Log the full error, including `tracking_id`, to the console,
   so bug reports can be diagnosed. Use `console.warn` for errors the screen handles (a wrong code or password is normal

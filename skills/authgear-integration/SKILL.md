@@ -9,6 +9,19 @@ Adds Authgear authentication to the user's existing project, following the offic
 Every reference was checked against the current SDKs and starter apps; prefer its code over what you remember of
 Authgear, which may be out of date.
 
+## Secrets and tokens
+
+Client secrets, access tokens, refresh tokens and passwords stay with the user and never enter the conversation.
+
+- Write config files with a placeholder for the secret (e.g. `AUTHGEAR_CLIENT_SECRET=<client secret>`). The user
+  replaces it in their own editor and tells you when it's done.
+- Test signed-in calls through the running app, where the SDK attaches the token. The user runs any command that needs
+  a token or secret in their own terminal, and tells you only the status code or error.
+- To check that a secret is set, test that the variable is non-empty; don't print it or open the file that holds it.
+- If the user pastes a secret anyway, don't repeat or use it. Ask them to replace it
+  ([setup-portal.md](references/setup-portal.md#replace-an-exposed-client-secret)) and put the new one in the config
+  themselves.
+
 ## Workflow
 
 ### 1. Detect what you're integrating
@@ -47,11 +60,18 @@ them. When unsure, ask.
 You need the **endpoint** (e.g. `https://myapp.authgear.cloud`) and a **client ID**; regular web apps other than
 Next.js also need a **client secret**. Backend APIs need only the endpoint, plus "Issue JWT as access token" on the frontend's application.
 
-- If the Authgear Portal MCP server is connected (tools `list_projects`, `get_project_config`,
-  `update_project_config`), follow [setup-mcp.md](references/setup-mcp.md): it creates the application and registers
-  the redirect URIs, asking the user before each change.
-- Otherwise, ask whether the user already has a client ID and endpoint. If not, give them the steps in
-  [setup-portal.md](references/setup-portal.md) and wait for the values.
+- **Already have both, and nothing needs changing:** use them.
+- **The Portal MCP server is connected** (tools `list_projects`, `get_project_config`, `update_project_config`): follow
+  [setup-mcp.md](references/setup-mcp.md). It creates the application and, if the user asks, can change other settings
+  such as login methods. Every change needs the user's approval.
+- **There's no project yet:** the user creates it in the Portal; never do it for them.
+- **It isn't connected:** ask once how to make the change:
+  - "Connect the Authgear MCP server (Recommended)" ([how](references/setup-mcp.md#connect-it)): you make the changes
+    and the user approves each one. Leave this out if MCP can't do the step, such as creating a regular web app with a
+    client secret.
+  - "Use the Portal in my browser", if you have browser tools
+    ([rules](references/setup-mcp.md#fallback-the-portal-in-a-browser)): you do the same in the Portal's pages.
+  - "I'll do it in the Portal": give the steps in [setup-portal.md](references/setup-portal.md).
 
 Register the redirect URI the framework reference uses (each lists the local default). Never invent a client ID or
 endpoint; use placeholders until the user gives real values.
