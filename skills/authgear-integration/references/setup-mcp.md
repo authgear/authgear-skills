@@ -14,17 +14,22 @@ services or anything else on the user's machine.
 
 Through MCP, make only these changes:
 
-- Add one client to `oauth.clients`.
-- On an existing client, edit `redirect_uris`, `post_logout_redirect_uris` or `issue_jwt_access_token`.
+- Add a client to `oauth.clients` for each app being integrated.
+- On an existing client, edit `name`, `redirect_uris`, `post_logout_redirect_uris` or `issue_jwt_access_token`.
+- Delete a client, when the user asks for it by name ([Delete a client](#delete-a-client)).
+- Change login methods and 2FA, when the user asks ([Change login methods](#change-login-methods)).
+- Add a flow to `authentication_flow`, or edit one, when the user asks to change how people sign up, log in, reset
+  their password or confirm their identity ([Change an authentication flow](#change-an-authentication-flow)).
 
-Never delete a client, a flow or any other setting. The user makes every other change in the Portal.
+Never delete a whole flow: if it's named `default`, Authgear generates a replacement, so deleting it doesn't turn
+anything off. The user makes every other change in the Portal.
 
 ## Approve, apply, check
 
 Every `update_project_config` call follows these steps:
 
 1. **Read.** Call `get_project_config` right before editing. Keep the original YAML and its `checksum`.
-2. **Ask.** Show the project ID and the exact YAML lines to add or change, and wait for a clear yes. Each update needs
+2. **Ask.** Mention any comment in the YAML about the lines you're changing (e.g. "ask Kim first"). Show the project ID and the exact YAML lines to add or change, and wait for a clear yes. Each update needs
    its own approval.
 3. **Apply.** Send the original text with only the approved lines changed, plus the checksum. Keep the order,
    formatting and every other key; don't re-serialize the document.
@@ -121,6 +126,94 @@ Find the client by `client_id` in `oauth.clients`, then follow [Approve, apply, 
 
 For a backend API that validates the frontend's access tokens, set `issue_jwt_access_token: true` on the frontend's
 client. The backend needs no client of its own.
+
+To rename a client, change only its `name`. The `client_id` stays the same, so apps keep working.
+
+## Delete a client
+
+Delete only the client the user asked about; never suggest it as cleanup. Ask for this on its own, not together with
+other changes, and wait for a yes to this deletion. An earlier yes to something else doesn't count.
+
+In the question, name the client (`name`, `client_id`, type and redirect URIs) and explain:
+
+- Every app that uses this client ID stops working: nobody can log in to it, and people already signed in are signed
+  out once their access token expires, because it can't be refreshed.
+- Access tokens already issued stay valid until they expire. Deleting the client doesn't revoke them.
+- User accounts aren't deleted, and other clients aren't affected.
+- To undo it, the same entry with the same `client_id` must be added back. A client with a secret may need a new one
+  from the Portal.
+
+Also say what you can't see: whether a live app still uses it. Point out any sign that one does, such as a production
+redirect URI or a comment in the YAML. Then follow [Approve, apply, check](#approve-apply-check), removing only that
+entry, and show the removed YAML so the user can keep it.
+
+If the client is mentioned elsewhere in the config, say so and include those lines in the change.
+
+## Change login methods
+
+These settings apply to every app in the project. Look up each key before changing it
+(https://docs.authgear.com, or `pkg/lib/config/authentication.go` and `identity.go` in
+https://github.com/authgear/authgear-server):
+
+| To change | Edit |
+|---|---|
+| Which kinds of login are on (email/phone/username, social login, passkey, …) | `authentication.identities` |
+| Email, phone or username | `identity.login_id.keys` |
+| Password, one-time code or passkey | `authentication.primary_authenticators` |
+| Whether phone codes go by SMS or WhatsApp (default: WhatsApp first, then SMS) | `authenticator.oob_otp.sms.phone_otp_mode` |
+| 2FA methods, and whether 2FA is required | `authentication.secondary_authenticators`, `authentication.secondary_authentication_mode`, `authentication.secondary_authentication_grace_period` |
+
+- **A key that isn't in the YAML has a default, and setting it replaces the whole default.** For example, without
+  `identity.login_id.keys`, email login is on; setting it to only `phone` turns email off. Look up the default and list
+  every method that should stay.
+- A new login method doesn't let people sign up with it if the project defines its own signup flow. Say so, and ask
+  whether sign-up should change too.
+- Adding a social login provider needs its client secret, so the user adds it in the Portal.
+- If the project defines its own flows under `authentication_flow`, these settings don't change those flows' steps.
+  Check whether the flow needs the same change ([below](#change-an-authentication-flow)), and show both together.
+- When you ask for approval, also say who is affected. Removing a method locks out users who have no other way to log
+  in.
+- **Requiring 2FA locks out every user who hasn't set it up**, unless a grace period is on; with it, they set it up at
+  their next login. This applies to `secondary_authentication_mode: required` and to a non-optional 2FA step in a login
+  flow. Put the grace period in the same change:
+  ```yaml
+  authentication:
+    secondary_authentication_grace_period:
+      enabled: true      # optional end_at: an RFC 3339 time; without it, there is no deadline
+  ```
+  Leave it out only if the user says so after hearing who is locked out. The flow spec's `enrollment_allowed` isn't in
+  the server's schema; don't use it.
+
+## Change an authentication flow
+
+Flows define the steps of signup, login, password reset and reauthentication. A mistake can lock users out or weaken
+login, and a flow is shared by every app that uses it, not only the one being integrated.
+
+1. Read the sources before drafting; don't write a flow from memory:
+   - Concepts and examples:
+     https://raw.githubusercontent.com/authgear/authgear-server/main/docs/specs/authentication-flow.md
+   - Schema (step types and required keys):
+     https://raw.githubusercontent.com/authgear/authgear-server/main/pkg/lib/config/authentication_flow.go
+2. Find the flow under `authentication_flow` by type and `name`.
+   - **It's there:** edit only the steps the user asked about.
+   - **No flow of that type is named `default`:** Authgear generates `default` from the project's other settings (login
+     methods, 2FA, verification). If [changing login methods](#change-login-methods) gives the result the user wants,
+     do that instead; no flow is needed. Otherwise, draft the full flow from the matching `generate_config_*.go` in
+     https://github.com/authgear/authgear-server/tree/main/pkg/lib/authenticationflow/declarative, so that it keeps
+     today's behaviour apart from the requested change.
+3. Follow [Approve, apply, check](#approve-apply-check). When you ask, also say in plain words:
+   - what users will see change;
+   - that it affects every app in the project that uses this flow;
+   - if you're adding a `default` flow: it replaces the generated one, and later changes to login methods or 2FA
+     settings won't update it;
+   - if it removes a security step (2FA, verification, an account status check): that it makes login weaker;
+   - if it adds a required step: what happens to existing users who haven't set it up. For 2FA, include the grace
+     period from [Change login methods](#change-login-methods).
+4. Ask the user to test the changed flow in a private window, staying signed in to the Portal so they can undo it.
+   Offer to restore the original.
+
+If the project uses a Custom UI (`ui.custom_ui_endpoints`, or `x_custom_ui_uri` on a client), a changed flow can need
+screens it doesn't have. Say so before asking for approval, and suggest the `authgear-build-custom-ui` skill to update it.
 
 ## Rules
 

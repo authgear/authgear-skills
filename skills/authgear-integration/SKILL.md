@@ -62,8 +62,9 @@ Next.js also need a **client secret**. Backend APIs need only the endpoint, plus
 
 - If the Authgear Portal MCP server is connected (tools `list_projects`, `get_project_config`,
   `update_project_config`), follow [setup-mcp.md](references/setup-mcp.md): it creates the application and registers
-  the redirect URIs. It changes only the Authgear project the user picks, and only after they approve the exact
-  YAML change.
+  the redirect URIs. If the user asks, it can also rename or delete an application, and change login methods or
+  authentication flows. It changes only the Authgear project the user picks, and only after they approve the exact YAML
+  change.
 - Otherwise, ask whether the user already has a client ID and endpoint. If not, give them the steps in
   [setup-portal.md](references/setup-portal.md) and wait for the client ID and endpoint. A client secret goes straight
   from the Portal into the user's config, not to you.
