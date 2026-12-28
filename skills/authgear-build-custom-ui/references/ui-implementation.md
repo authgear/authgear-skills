@@ -45,7 +45,7 @@ Treat the query as opaque and forward all of it.
   loads (`ParseLoginHint` in `pkg/lib/oauth/login_hint.go`). For `type=login_id`, prefill the identifier field from
   `email`, `phone` or `username`; ignore other types.
 - `id_token_hint`: if present, create the `reauth` flow instead of `login`
-  (SKILL.md → Reauthentication).
+  (`flow-config.md` → Reauthentication).
 - `x_color_scheme`: `light` or `dark` overrides the build's `colorScheme` (§15).
 
 ## 3. Flow state and navigation
@@ -134,8 +134,8 @@ logic lives in one place.
   page if one is set (below), otherwise Authgear's page.
 
 **Pages that links open.** Emailed/SMS links go to the project's Custom UI pages in `ui.custom_ui_endpoints`
-(`authflow-api.md` errata). Build a page only if the user wants it (SKILL.md step 2), and only set the key once the page
-is deployed: the keys are **project-wide**, so links for every client, including clients that use Authgear's own UI, go
+(`authflow-api.md` errata). Build a page when the config can send that link, and set its key only once the page is
+deployed and the user agrees (step 8): the keys are **project-wide**, so links for every client, including clients that use Authgear's own UI, go
 there. Neither page can rely on `sessionStorage` or the authorization query: the link may open in another browser or
 device.
 
@@ -314,5 +314,33 @@ finished, like a modern product's sign-in page, not a bare form.
 - **Small touches:** the page `<title>` per screen, a favicon (the user's logo if they gave one, else a placeholder),
   smooth (not flashy) transitions, and no layout jump when errors appear.
 
-Check it in the `/__preview` gallery and the browser test (SKILL.md step 6): screenshots of the main screens at mobile
+Check it in the `/__preview` gallery and the browser test (`verify.md`): screenshots of the main screens at mobile
 and desktop width, in each colour scheme the UI can show, and fix what looks off before finishing.
+
+## 16. Unit tests for the integration code
+
+Write them alongside each piece (and commit them with it), so a later update
+that breaks the integration fails a test instead of failing for real users. They run offline: mock `fetch` and the
+websocket, never call Authgear. Cover what talks to Authgear, not visual details:
+- **API client:** the exact request bodies. Create sends `type`, `name` and `url_query` in the body; `account_recovery`
+  strips `x_ref` from `url_query`; inputs carry `state_token`; the recovery-code input works without one; error
+  responses become the typed error with `reason` / `info`.
+- **Each screen's input:** the exact JSON it submits, especially the errata in `references/authflow-api.md` (`index`,
+  `channel` only with several channels, `target` only when the option has none, `{ resend: true }`, `{ query }` for
+  OAuth, `request_device_token` on the completing input, …).
+- **Flow runner dispatch:** given a response fixture for every screen in the plan, the right screen renders;
+  `finished` navigates to `finish_redirect_uri`; recovery's `finished` shows the success screen; an unknown step shows
+  the fallback screen.
+- **Rejected input:** feed a wrong password or code reply, with **both** `error` and the current `result`
+  (`references/authflow-api.md` errata), through the real client and runner; the same screen stays and shows the message.
+- **OAuth state:** adds a `state` only when absent, keeps Authgear's, changes no other parameter; the callback rejects a
+  missing or wrong `state` and sends the query unchanged.
+- **Link pages:** `/reset-password` sends the code without a `state_token`; `/login-link` calls inspect on load and
+  approve **only** after the button click (a test that fails if approve runs on load).
+- **Entry and storage rules:** `urlQuery` capture and override (§2), Back/reload resume, the
+  "start from your app" case.
+- **Errors and i18n:** each mapped `reason` (and `info.cause.kind`) gives the right translation key; locale resolution
+  from `ui_locales`; every translation file has the same keys.
+
+Build the fixtures from the upstream spec and the source's `json` tags (and, after the browser test, from real
+responses with tokens and personal data removed). Keep them in one place, e.g. `src/authflow/__fixtures__/`.

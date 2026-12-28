@@ -135,10 +135,10 @@ TOTP setup → `input_setup_totp.go`, recovery codes → `input_confirm_recovery
   Apple out of this Custom UI. The user can also type another approach. Record the outcome in `flow-map.md`.
 - **Cookies only matter at the end of a flow.** Flow state is server-side, keyed by `state_token`. When the flow
   finishes, the Authgear session cookie (and the device-token cookie) is set on the `fetch` response, which is why
-  some features don't work cross-site. See SKILL.md → Cross-site limitations.
+  some features don't work cross-site. See `flow-config.md` → Cross-site limitations.
 - **Websocket (link OTP)** accepts the same origins as CORS (`pkg/auth/handler/api/authenticationflow_v1_websocket.go`).
 - **Reauthentication.** Authgear forwards `id_token_hint` (and `login_hint`) to the Custom UI, but not `prompt`
-  (`BuildAuthenticationURL` in `pkg/lib/oauth/oidc/ui.go`). See SKILL.md → Reauthentication.
+  (`BuildAuthenticationURL` in `pkg/lib/oauth/oidc/ui.go`). See `flow-config.md` → Reauthentication.
 - **The sign-in page is resolved per request** (`ResolveCustomUIAuthenticationURI` in `pkg/lib/config/custom_ui.go`):
   the client's `x_custom_ui_uri`, else the project's `ui.custom_ui_endpoints.authentication`, else Auth UI. The project
   page applies to **every** client, including DCR/CIMD clients and the built-in `tester` client. Unlike a client's own
@@ -146,7 +146,7 @@ TOTP setup → `input_setup_totp.go`, recovery codes → `input_confirm_recovery
 - **The built-in `tester` client isn't a usable test client.** It has no `x_custom_ui_uri`
   (`pkg/lib/tester/client.go`, `pkg/lib/oauthclient/resolver.go`), so it reaches the Custom UI only through the project's
   `authentication` page, and its redirect URI is Authgear's own `/tester` page. Test with an SPA or Native client that
-  has the Custom UI URI (SKILL.md step 6).
+  has the Custom UI URI (`verify.md`).
 - **CORS allow-list** (`pkg/lib/infra/middleware/cors_matcher.go`): the request host, `http.allowed_origins`, the
   CORS env var, every OAuth client's `redirect_uris`, `x_custom_ui_uri` and `x_pre_authenticated_url_allowed_origins`, every
   URI in `ui.custom_ui_endpoints` (`CustomUIAllURIs`), plus SAML ACS / SLO URLs. Use the Custom UI URIs for the Custom UI;

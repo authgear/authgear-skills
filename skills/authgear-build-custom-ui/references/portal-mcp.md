@@ -50,14 +50,14 @@ back to pasting the config.
 ## Fallback: the Portal in a browser
 
 If MCP isn't connected and the user doesn't want to connect it, or it can't do the step, and you have browser tools,
-offer to read the config and make the changes in the Portal for the user, using the Portal screens named in SKILL.md.
+offer to read the config and make the changes in the Portal for the user, using the Portal screens named in the step you're on.
 
 - The [limits and confirmation rules](#changing-the-config) below apply here too; for a Portal form, show the field values instead of YAML. After saving, reload the page and check
   the result.
 - The user signs in themselves. Work in a tab that you opened.
 - The user handles every secret. Don't click **Reveal**, and don't read or screenshot a page while a secret is visible.
 
-Without browser tools, or if the user prefers to do it, give them the Portal steps in SKILL.md.
+Without browser tools, or if the user prefers to do it, give them the Portal steps instead.
 
 ## Choosing the project
 
@@ -89,8 +89,7 @@ This changes only the `authgear.yaml` of the project the user picked, nothing on
    and every other key as they are); don't re-serialize the whole document.
 3. **Confirm first.** Explain the change in plain words (e.g. "add a test client named *Custom UI (localhost)* that
    redirects to `http://localhost:5173/login`") and show the YAML diff of the changed part. Then ask with AskUserQuestion:
-   "Apply it (Recommended)" / "Don't apply; I'll change it in the Portal". On the second answer, give the Portal path as
-   in SKILL.md. One confirmation can cover several changes made together. If the user already said yes to the change
+   "Apply it (Recommended)" / "Don't apply; I'll change it in the Portal". On the second answer, give the Portal steps. One confirmation can cover several changes made together. If the user already said yes to the change
    (e.g. "Add the flows" in step 1a, the step 6 test question, the step 8 deploy question), that answer is the confirmation: don't ask again, just show the diff.
 4. **Write with the checksum** from the read. Then read the config again and compare it with the version from step
    2: only the confirmed lines should differ. If anything else does, show the user and offer to restore it. Tell the user
@@ -100,8 +99,8 @@ This changes only the `authgear.yaml` of the project the user picked, nothing on
      edit itself had to change.
    - Validation error: fix it only if it's in your change. If it points elsewhere, stop and tell the user.
    - A secret is needed: secrets can't be set through MCP. Send the user to the Portal for that setting.
-   - `custom ui is disallowed`: Custom UI isn't on their
-     plan; ask them to contact Authgear support.
+   - `custom ui is disallowed`: Custom UI isn't on their plan; ask them to contact Authgear support. Switching between
+     the project's pages and a client's own URI doesn't get around it.
 
 ## What the agent may change through MCP
 

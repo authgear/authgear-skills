@@ -26,7 +26,7 @@ Follow what those pages say today: config file format, the SPA fallback setting,
    For CI, point them to the docs for `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`.
 4. **Name.** Use the project name (`projectName` in the manifest) as the Worker name.
    If Cloudflare rejects it (naming rules or already taken), ask the user for another name.
-5. **Confirm before the first deploy**, in the one step 8 question (SKILL.md). It publishes to the user's account and creates a public URL.
+5. **Confirm before the first deploy**, in the one step 8 question (`references/deploy-and-hand-off.md`). It publishes to the user's account and creates a public URL.
 6. **Headers** (via `_headers` or the documented mechanism):
    - `Content-Security-Policy` with `connect-src 'self' <authgear endpoint> wss://<authgear host>` and
      `frame-ancestors 'none'`. If bot protection is used, add the provider's domains to `script-src` and `frame-src` (and
@@ -34,7 +34,7 @@ Follow what those pages say today: config file format, the SPA fallback setting,
    - `Cache-Control: no-cache` for `index.html`. Hashed `/assets/*` can be cached long.
    - `Referrer-Policy: no-referrer` (or at least `strict-origin`), so a code in `/reset-password?code=…` or `/login-link?code=…` can't leak.
 7. **Domain choice.** Ask in the same step 8 question:
-   - `*.workers.dev` is fine for a first test. It is **cross-site** with Authgear; see SKILL.md → Cross-site limitations,
+   - `*.workers.dev` is fine for a first test. It is **cross-site** with Authgear; see `references/flow-config.md` → Cross-site limitations,
      and warn the user if the YAML uses any of those features.
    - For production, recommend a custom domain on the **same registrable domain** as the project's Authgear
      custom domain (e.g. UI `login.example.com`, Authgear `auth.example.com`). If passkeys are used in browsers, it
@@ -46,7 +46,7 @@ Follow what those pages say today: config file format, the SPA fallback setting,
    - Passkeys in a browser need the UI on Authgear's host or a subdomain of it. If Authgear is still on its default domain
      (e.g. `*.authgear.cloud`), no host the user controls qualifies, so the user first needs an Authgear **custom domain**.
 8. **After deploying:** set the project's Custom UI sign-in page (`ui.custom_ui_endpoints.authentication`) to
-   `https://<deployed host>/login` (or whichever route is the entry); see SKILL.md step 8. Add `https://<deployed host>/oauth-callback` to each OAuth provider's console.
+   `https://<deployed host>/login` (or whichever route is the entry); see `references/deploy-and-hand-off.md`. Add `https://<deployed host>/oauth-callback` to each OAuth provider's console.
    If bot protection is used, add the deployed host to the Turnstile / reCAPTCHA key's allowed hostnames.
    If the build has link pages, set `account_recovery` → `https://<deployed host>/reset-password` and `login_link` →
    `https://<deployed host>/login-link` in the same place.
