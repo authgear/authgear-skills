@@ -134,8 +134,8 @@ logic lives in one place.
   page if one is set (below), otherwise Authgear's page.
 
 **Pages that links open.** Emailed/SMS links go to the project's Custom UI pages in `ui.custom_ui_endpoints`
-(`authflow-api.md` errata). Build a page only if the user wants it (SKILL.md step 2), and only set the key once the page
-is deployed: the keys are **project-wide**, so links for every client, including clients that use Authgear's own UI, go
+(`authflow-api.md` errata). Build a page when the config can send that link, and set its key only once the page is
+deployed and the user agrees (step 8): the keys are **project-wide**, so links for every client, including clients that use Authgear's own UI, go
 there. Neither page can rely on `sessionStorage` or the authorization query: the link may open in another browser or
 device.
 

@@ -212,7 +212,7 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
 4. **Entry routes** for each entry flow (e.g. `/login`, `/signup`, `/forgot-password`),
    **plus** `/oauth-callback` if OAuth is reachable, **plus** the pages that links open, whenever the config can send those links:
    `/reset-password?code=…` if account recovery can send a link, and `/login-link?code=…` (the login link approval page) if
-   `email_otp_mode` is `login_link`. They're set as the project's `account_recovery` / `login_link` pages in step 8; no
+   `email_otp_mode` is `login_link` and a login flow offers email OTP. They're set as the project's `account_recovery` / `login_link` pages in step 8; no
    template change is needed (`ui-implementation.md` §6). **Plus** the dev-only `/__preview` screen gallery (see the
    framework reference). Keep the authorization query intact when moving between entry routes.
 5. **Error mapping.** Follow `references/error-handling.md`.

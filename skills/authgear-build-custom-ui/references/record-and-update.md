@@ -63,7 +63,7 @@ When the user provides a new YAML (or asks to "update the custom UI"):
      the matching link page, and set or clear the project's page in step 8. Removing a page means clearing
      its key first, or links break.
    - **Entry-flow changes**: a new or renamed flow, or a change of `signup` ↔ `signup_login`. If the new YAML no longer defines a flow the UI uses (removed, or left to be generated), stop and handle it as in step 1a.
-3. Re-run the review checklist (step 2) on the new YAML. Show the user the change
+3. Repeat the checks in step 2 on the new YAML: the review checklist, the Custom UI plan warning and Apple. Show the user the change
    plan: files to add, change, and delete, plus new warnings. Get confirmation with AskUserQuestion.
 4. Apply the changes. Keep the user's custom edits (styling, copy) unless they conflict. Add every new string to **all** translation files, using the i18n approach in `manifest.ui`.
    Run the existing unit tests **before** changing anything (a failing baseline means the project was already broken;
