@@ -74,7 +74,8 @@ see [common-patterns.md](references/common-patterns.md).
 
 1. Build or typecheck the project with its own commands and fix errors.
 2. Tell the user how to test: start the app, log in, confirm the logged-in state and user info, open the settings
-   page, call a protected API if there is one, log out.
+   page, call a protected API if there is one. Then click Log out: the logged-out screen must appear without a manual
+   refresh, and still be there after one (after an app restart on mobile).
 3. For a backend: a request with a valid access token from the frontend succeeds; no token, an expired token, or a
    token for another audience gets 401.
 

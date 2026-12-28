@@ -338,13 +338,16 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
    websocket, never call Authgear. Cover what talks to Authgear, not visual details:
    - **API client:** the exact request bodies. Create sends `type`, `name` and `url_query` in the body; `account_recovery`
      strips `x_ref` from `url_query`; inputs carry `state_token`; the recovery-code input works without one; error
-     responses become the typed error with `reason` / `info`.
+     responses become the typed error with `reason` / `info`, including a rejected input, whose fixture has **both**
+     `error` and the current `result` (`references/authflow-api.md` errata).
    - **Each screen's input:** the exact JSON it submits, especially the errata in `references/authflow-api.md` (`index`,
      `channel` only with several channels, `target` only when the option has none, `{ resend: true }`, `{ query }` for
      OAuth, `request_device_token` on the completing input, …).
    - **Flow runner dispatch:** given a response fixture for every screen in the plan, the right screen renders;
      `finished` navigates to `finish_redirect_uri`; recovery's `finished` shows the success screen; an unknown step shows
      the fallback screen.
+   - **Rejected input:** feed a wrong password or code reply (both `error` and `result`) through the real client and
+     runner; the same screen stays and shows the mapped message.
    - **OAuth state:** adds a `state` only when absent, keeps Authgear's, changes no other parameter; the callback rejects a
      missing or wrong `state` and sends the query unchanged.
    - **Link pages:** `/reset-password` sends the code without a `state_token`; `/login-link` calls inspect on load and
@@ -395,7 +398,8 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
    On "Test in a browser", drive the real flows from the test authorize URL above:
    - **Each entry flow**, as far as you can go: the first screen renders the options from the config; moving between
      entry routes keeps the authorization query; Back and reload resume the flow instead of restarting it.
-   - **Errors:** e.g. a wrong password or an invalid code shows the mapped message, not raw server text.
+   - **Errors (required; mocks can't prove this):** submit a wrong password or an invalid code. The same screen stays
+     and shows the mapped message, not raw server text and not nothing.
    - **Finish:** the browser ends at the test client's redirect URI with a `code` (and the `state` you sent).
    - **Link pages**, if built: open `/reset-password?code=invalid` and `/login-link?code=invalid` and check that each
      shows the "invalid or expired link" message (this works from localhost, since the test client's Custom UI URI allows

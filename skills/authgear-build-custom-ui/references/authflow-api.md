@@ -46,6 +46,15 @@ TOTP setup → `input_setup_totp.go`, recovery codes → `input_confirm_recovery
   via `GetOAuthSessionID`. But `client_id`, `state`, `x_state`, `ui_locales` and `login_hint` are read
   only from the body by `makeSessionOptionsFromQuery`, and that is the only source when there is no `x_ref`, e.g. a
   forgot-password flow opened directly. So the body covers every case.)
+- **A rejected input returns `error` and `result` together.** `result` is the same step, re-read (its data can
+  change, e.g. `failed_attempt_rate_limit_exceeded`), so its presence doesn't mean success. Check `error` first:
+  ```ts
+  if (body.error) throw new AuthFlowError(body.error, body.result);
+  return body.result;
+  ```
+  The spec's "Error response" example shows only `error`; the server adds the state in `prepareErrorResponse`
+  (`pkg/auth/handler/api/authenticationflow_v1.go`). `result` is absent when there is no `state_token`, or the flow
+  wasn't found (`AuthenticationFlowNotFound`).
 - **OTP resend is just `{ "resend": true }`.** No `authentication` field is needed. Link approval check is `{ "check": true }`.
 - **The OAuth callback input is `{ "query": "<callback query string>" }`.** `code` isn't part of the schema.
   Send the query even when it contains `error=`.
