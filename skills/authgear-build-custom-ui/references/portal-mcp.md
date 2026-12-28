@@ -3,7 +3,7 @@
 The Authgear Portal can run an MCP server that lets an agent read and replace a project's `authgear.yaml` on the user's
 behalf. If the user has it connected, use it instead of asking them to paste the config or change settings in the
 Portal by hand. If it isn't connected, recommend connecting it once, at the start ([Connecting it](#connecting-it)); if the user declines,
-follow the Portal instructions in SKILL.md.
+use the [fallback](#fallback-the-portal-in-a-browser).
 
 Spec (read it for the current tools, inputs and errors):
 https://raw.githubusercontent.com/authgear/authgear-server/main/docs/specs/portal-mcp.md
@@ -26,8 +26,9 @@ If the tools aren't there, offer it at step 1a before asking for the config, as 
 AskUserQuestion: "Connect the Authgear Portal MCP server (Recommended)", described as: the agent reads your config and
 makes the needed changes itself, asking you before each change, so you don't copy or edit YAML by hand; or "Paste the
 config instead", described as: you copy the config from the Portal now, and later apply any YAML changes in the Portal
-yourself. Ask only this once, at the start: most agents can't add an MCP server in the middle of a session, so if the
-user picks "Paste", use the Portal path for the rest of the run without offering MCP again. On "Connect", tell the user:
+yourself. If you have browser tools, add a third option, "Use the Portal in my browser": you read the config and make
+the changes in the Portal's pages. Ask only this once, at the start: most agents can't add an MCP server in the middle of a session, so if the
+user picks another option, use the Portal path for the rest of the run without offering MCP again. On "Connect", tell the user:
 
 - **Server URL:** their Portal's address followed by `/api/mcp`. For Authgear Cloud the Portal is
   `https://portal.authgear.com`, so the URL is `https://portal.authgear.com/api/mcp`. Self-hosted: their own Portal's
@@ -35,6 +36,9 @@ user picks "Paste", use the Portal path for the rest of the run without offering
 - **Transport:** Streamable HTTP. **Authorization:** OAuth. The agent opens a browser, they sign in with their Portal
   account and approve the scopes. Approve both, so the agent can make changes (`projects:write`) as well as read.
 - **How to add it** in the agent they're using, for example:
+  - Installed as the Authgear plugin: the server is already added and only needs sign-in (Claude Code: `/mcp` → the
+    Authgear server → Authenticate; Codex: `codex mcp login authgear-portal`). If you can't tell, give this and the
+    next option.
   - Claude Code: `claude mcp add --transport http authgear-portal https://portal.authgear.com/api/mcp` (they can run it in
     this session as `! claude mcp add …`), then `/mcp` → authgear-portal → Authenticate.
   - Other agents: their agent's docs for adding a remote (HTTP) MCP server; look them up if the user asks.
@@ -43,6 +47,18 @@ Then check that the tools are available. Some agents only load a new server afte
 restart and run the skill again (nothing has been built yet at step 1a). If connecting fails or the user gives up, fall
 back to pasting the config.
 
+## Fallback: the Portal in a browser
+
+If MCP isn't connected and the user doesn't want to connect it, or it can't do the step, and you have browser tools,
+offer to read the config and make the changes in the Portal for the user, using the Portal screens named in SKILL.md.
+
+- The [limits and confirmation rules](#changing-the-config) below apply here too; for a Portal form, show the field values instead of YAML. After saving, reload the page and check
+  the result.
+- The user signs in themselves. Work in a tab that you opened.
+- The user handles every secret. Don't click **Reveal**, and don't read or screenshot a page while a secret is visible.
+
+Without browser tools, or if the user prefers to do it, give them the Portal steps in SKILL.md.
+
 ## Choosing the project
 
 Call `list_projects`. It returns each `project_id` and `public_origin`.
@@ -50,7 +66,8 @@ Call `list_projects`. It returns each `project_id` and `public_origin`.
 - Several: ask with AskUserQuestion, one option per project (label = project ID, description = public origin). With
   more than four, offer the four most likely (e.g. one whose origin the user mentioned) and let them type the ID under
   "Other".
-- None: the account collaborates on no project. Ask the user to create one in the Portal or connect with another account.
+- None: the account collaborates on no project. Ask the user to create one in the Portal or connect with another account. Creating a
+  project is always the user's step, never yours, in the browser either.
 
 Record the project ID in the manifest (`authgearProjectId`), so update runs don't ask again.
 
@@ -62,8 +79,7 @@ Read it again whenever the user says they changed something in the Portal, rathe
 
 ## Changing the config
 
-This changes one thing: the `authgear.yaml` of the Authgear project the user picked. It doesn't change system settings,
-services or anything else on the user's machine.
+This changes only the `authgear.yaml` of the project the user picked, nothing on the user's machine.
 
 `update_project_config` replaces the **whole** file. Every change follows these rules:
 
@@ -95,6 +111,8 @@ services or anything else on the user's machine.
 | Create a **test client** | Step 6 | Model it on what the Portal's Create Application screen writes for an SPA (`portal/src/graphql/portal/CreateOAuthClientScreen.tsx`): a random hex `client_id`, a `name` saying it's for local Custom UI testing, `x_application_type: spa`, `redirect_uris`, `grant_types`, `response_types`, plus `x_custom_ui_uri` = the local entry URL. |
 | Set the project's Custom UI pages (`ui.custom_ui_endpoints`: `authentication`, plus `account_recovery` / `login_link` if built) | Step 8, after deploying | The preferred way to point Authgear at the Custom UI. Project-wide: sign-in and links for every client go there. Never set them to `localhost` unless the user confirms the project has no real users. If a key already has another value, ask before replacing it. |
 | Set or clear a client's own Custom UI URI (`x_custom_ui_uri`) | Step 6 (the test client), step 8 (clearing a stale one on a production client) | Never point a production client at `localhost`. |
+| Turn OTP test mode on or off (`test_mode`) | Step 6 | Only the rules agreed in step 6, scoped to test targets. Turn it off when testing ends, after asking; restore any earlier value. |
+| Delete the **test client** | After testing, when the user no longer needs it | Only the client this skill created, matched by its `client_id`. Never delete another client. |
 | Create the app's client | Step 1c, no client exists | Only with the app type and redirect URIs from the user; otherwise send them to Portal → Applications. |
 | Add native apps (`x_native_apps`) | Hand-off, passkeys in a native app's WebView | Needs the iOS/Android app details from the user. |
 

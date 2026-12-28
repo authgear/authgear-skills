@@ -1,13 +1,13 @@
 # Set up the Authgear application in the Portal
 
-This is the fallback. Recommend [connecting the Portal MCP server](setup-mcp.md#connect-it) first, so that you make the
-changes and the user only approves them. Use these steps when the user prefers the Portal, connecting fails, or MCP
-can't do the step (client secrets, machine-to-machine apps). The user does them, then gives you the client ID and endpoint only.
+Use these steps when the change isn't made through MCP ([setup-mcp.md](setup-mcp.md)). Do them for the user in the
+browser ([rules](setup-mcp.md#fallback-the-portal-in-a-browser)), or give them to the user, who then sends you the client
+ID and endpoint. The user always creates the project and handles client secrets.
 
 ## Project
 
 1. Sign in at https://portal.authgear.com (or the user's self-hosted Portal).
-2. Create a project, or pick an existing one.
+2. Create a project, or pick an existing one, and tell you its project ID.
 
 The project's **endpoint** is its public origin, e.g. `https://myapp.authgear.cloud` (no trailing slash). It's shown on
 each application's Quick Start and Settings tabs.
