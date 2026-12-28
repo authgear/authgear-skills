@@ -62,6 +62,9 @@ Read it again whenever the user says they changed something in the Portal, rathe
 
 ## Changing the config
 
+This changes one thing: the `authgear.yaml` of the Authgear project the user picked. It doesn't change system settings,
+services or anything else on the user's machine.
+
 `update_project_config` replaces the **whole** file. Every change follows these rules:
 
 1. **Only change what the Custom UI needs**, and only the kinds of change listed below. Never touch `id`, and never
@@ -73,7 +76,9 @@ Read it again whenever the user says they changed something in the Portal, rathe
    "Apply it (Recommended)" / "Don't apply; I'll change it in the Portal". On the second answer, give the Portal path as
    in SKILL.md. One confirmation can cover several changes made together. If the user already said yes to the change
    (e.g. "Add the flows" in step 1a, the step 6 test question, the step 8 deploy question), that answer is the confirmation: don't ask again, just show the diff.
-4. **Write with the checksum** from the read. Then tell the user what changed.
+4. **Write with the checksum** from the read. Then read the config again and compare it with the version from step
+   2: only the confirmed lines should differ. If anything else does, show the user and offer to restore it. Tell the user
+   what changed.
 5. **On errors**, follow the tool's error text:
    - Checksum mismatch: someone else changed the config. Read it again, reapply the same edit, and ask again only if the
      edit itself had to change.

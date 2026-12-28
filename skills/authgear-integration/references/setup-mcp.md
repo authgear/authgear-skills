@@ -7,6 +7,34 @@ connected, or the user prefers the Portal, follow [setup-portal.md](setup-portal
 Spec, for the current tools, inputs and errors:
 https://raw.githubusercontent.com/authgear/authgear-server/main/docs/specs/portal-mcp.md
 
+## Scope and limits
+
+This changes one thing: the `authgear.yaml` of the Authgear project the user picks. It doesn't change system settings,
+services or anything else on the user's machine.
+
+Through MCP, make only these changes:
+
+- Add one client to `oauth.clients`.
+- On an existing client, edit `redirect_uris`, `post_logout_redirect_uris` or `issue_jwt_access_token`.
+
+Never delete a client, a flow or any other setting. The user makes every other change in the Portal.
+
+## Approve, apply, check
+
+Every `update_project_config` call follows these steps:
+
+1. **Read.** Call `get_project_config` right before editing. Keep the original YAML and its `checksum`.
+2. **Ask.** Show the project ID and the exact YAML lines to add or change, and wait for a clear yes. Each update needs
+   its own approval.
+3. **Apply.** Send the original text with only the approved lines changed, plus the checksum. Keep the order,
+   formatting and every other key; don't re-serialize the document.
+4. **Check.** Read the config again and compare it with the original. Only the approved lines should differ. If
+   anything else does, show the user the difference and offer to restore the original.
+
+On a checksum conflict, someone else changed the config: start again from step 1. On a validation error, the message
+names the JSON pointer of the bad value; if it is in your change, fix it and ask again, otherwise stop and tell the
+user.
+
 ## Detect it
 
 Look for tools named `list_projects`, `get_project_config` and `update_project_config` whose descriptions mention
@@ -46,9 +74,7 @@ rejected. For those steps, send the user to the Portal (see setup-portal.md) and
 
 ## Create a client
 
-1. Call `get_project_config` and keep its `checksum`.
-2. Ask the user before changing anything: say which client you will add (name, type, redirect URIs) or change.
-3. Append to `oauth.clients` a client with the same fields the Portal sets for that type. Generate `client_id` as 16
+1. Append to `oauth.clients` a client with the same fields the Portal sets for that type. Generate `client_id` as 16
    random lowercase hex characters, and check it isn't already used.
 
    Single-page app or Next.js:
@@ -83,26 +109,21 @@ rejected. For those steps, send the user to the Portal (see setup-portal.md) and
    logout redirects through Authgear's end-session endpoint. SPAs and mobile apps with refresh-token sessions (the
    default in every reference here) and Next.js never use it.
 
-4. Call `update_project_config` with the complete new YAML and the checksum. Keep every other part of the file as it
-   was: re-serialize carefully and don't reorder or drop keys.
-5. On a checksum conflict, read the config again and redo the change on the new version. On a validation error, the
-   message names the JSON pointer of the bad value; fix it and retry.
-6. Give the user the client ID and endpoint you used, and write them to the app's config (see the framework reference).
+2. Follow [Approve, apply, check](#approve-apply-check).
+3. Give the user the client ID and endpoint you used, and write them to the app's config (see the framework reference).
 
 Use the redirect URIs the framework reference lists for local development. Add production URIs when the user gives
 them.
 
 ## Change an existing client
 
-Find the client by `client_id` in `oauth.clients`, ask the user, then edit only these keys: `redirect_uris`,
-`post_logout_redirect_uris`, `issue_jwt_access_token`. Leave the rest as it is.
+Find the client by `client_id` in `oauth.clients`, then follow [Approve, apply, check](#approve-apply-check).
 
 For a backend API that validates the frontend's access tokens, set `issue_jwt_access_token: true` on the frontend's
 client. The backend needs no client of its own.
 
 ## Rules
 
-- Ask before every `update_project_config` call, and say what will change.
 - Never write the MCP server URL, the checksum or any token into the user's project.
-- Before explaining or changing any other `authgear.yaml` setting, look it up in the docs
+- Before explaining any other `authgear.yaml` setting, look it up in the docs
   (https://docs.authgear.com) or the specs; don't guess what a key does from its name.
