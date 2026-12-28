@@ -196,10 +196,11 @@ on a single-page application, set `ENDPOINT` and `CLIENT_ID` in the file, serve 
 ```bash
 curl -i http://localhost:3000/health                                  # 200 {"status":"ok"}
 curl -i http://localhost:3000/me                                      # 401 Missing bearer token
-curl -i http://localhost:3000/me -H "Authorization: Bearer <TOKEN>"   # 200 {"sub":"...",...}
 ```
 
-Authgear has no password grant; get test tokens from a frontend SDK login.
+Test the signed-in case from the frontend: after login, `authgear.fetch("http://localhost:3000/me")` returns 200
+`{"sub":"...",...}`. Authgear has no password grant. To inspect a token's claims, see "Test with a real token" in
+[backend-jwt.md](backend-jwt.md).
 
 ## Common errors
 

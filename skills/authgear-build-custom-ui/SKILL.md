@@ -383,7 +383,7 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
 
    If a reachable flow sends email or SMS codes and `test_mode` isn't already on, add a second question to the same
    call: turn on **OTP test mode** while testing (docs: `faq-for-authentication/otp-test-mode`), or send real codes that
-   the user reads to you. Test mode takes a `fixed_code` for matching targets under `test_mode.oob_otp`, and
+   the user types into the browser themselves. Test mode takes a `fixed_code` for matching targets under `test_mode.oob_otp`, and
    `suppressed` rules under `test_mode.email` / `sms` / `whatsapp`. Recommend rules scoped to test targets (e.g.
    `^[^@]+@example\.com$` and a test number range) and say which targets match: any other address still gets a real
    message, and the fixed code is rejected for it. If the user asks for every target, explain that anyone can then use
@@ -410,10 +410,11 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
      `http://localhost:5173/reset-password?code=…` instead (codes are single-use).
    - **Reauth:** it needs an ID token. Do the PKCE exchange inside the browser page (verifier in the page's
      `sessionStorage`, never in a file): sign in, exchange the code at `{endpoint}/oauth2/token`, then open the authorize
-     URL with `id_token_hint={id_token}&max_age=0`. Check that the reauth screen appears and finishes at the redirect URI.
+     URL with `id_token_hint={id_token}&max_age=0`. Do the exchange and the navigation in one in-page script that
+     returns nothing, so no token is printed. Check that the reauth screen appears and finishes at the redirect URI.
    - **"Continue as …"** (`select_account`): it appears only when the browser sends Authgear's session cookie with the
-     API call. If it never appears after a finished sign-in, list the browser's cookies (e.g. Playwright's
-     `context.cookies()`). No session cookie usually means the host isn't same-site with Authgear, or the cookie was
+     API call. If it never appears after a finished sign-in, list the **names and domains** of the browser's cookies, never
+     their values (e.g. Playwright's `context.cookies()`, mapped to `name` and `domain`). No session cookie usually means the host isn't same-site with Authgear, or the cookie was
      rejected (e.g. a self-hosted `http.cookie_domain` that includes a port). Report it rather than changing project
      settings; the UI code isn't the cause.
    - **Every step:** no console errors, no CORS failures, and no unexpected 4xx/5xx in the network log (read the error
@@ -429,10 +430,13 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
      outline (`getComputedStyle(document.activeElement).outlineStyle`), and that Tab still shows one
      (`ui-implementation.md` §15, Controls).
 
-   Credentials and secrets: ask the user for a **test** account (or a test email/phone for signup); never use their real
-   account. Don't write credentials, OTP codes or the PKCE verifier into files or commits. When a step needs something only
-   the user has (an OTP from their inbox or phone, an OAuth provider login, a passkey prompt, a CAPTCHA), pause and ask
-   them to give you the code or complete that step in the browser, then continue.
+   Credentials and secrets: real passwords, codes and tokens never enter the conversation, files or commits.
+   - **You may type:** a deliberately wrong password or code, a throwaway password you generate for a new test user, and
+     the test-mode `fixed_code`.
+   - **The user types, in the browser window:** the password of an existing **test** account (never their real account),
+     a real OTP, an OAuth provider login, a passkey prompt, a CAPTCHA. Pause, say which field to fill, and continue when
+     they say it's done. Don't read the field's value back or screenshot it unmasked.
+   - If the browser has no window the user can reach, leave those steps to the manual checklist.
 
    Fix what the test finds and commit the fixes (see "Commit step by step"). For a manual test, give the user a short
    checklist covering the same points.

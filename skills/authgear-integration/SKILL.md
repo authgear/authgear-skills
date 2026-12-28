@@ -9,6 +9,19 @@ Adds Authgear authentication to the user's existing project, following the offic
 Every reference was checked against the current SDKs and starter apps; prefer its code over what you remember of
 Authgear, which may be out of date.
 
+## Secrets and tokens
+
+Client secrets, access tokens, refresh tokens and passwords stay with the user and never enter the conversation.
+
+- Write config files with a placeholder for the secret (e.g. `AUTHGEAR_CLIENT_SECRET=<client secret>`). The user
+  replaces it in their own editor and tells you when it's done.
+- Test signed-in calls through the running app, where the SDK attaches the token. The user runs any command that needs
+  a token or secret in their own terminal, and tells you only the status code or error.
+- To check that a secret is set, test that the variable is non-empty; don't print it or open the file that holds it.
+- If the user pastes a secret anyway, don't repeat or use it. Ask them to replace it
+  ([setup-portal.md](references/setup-portal.md#replace-an-exposed-client-secret)) and put the new one in the config
+  themselves.
+
 ## Workflow
 
 ### 1. Detect what you're integrating
@@ -52,7 +65,8 @@ Next.js also need a **client secret**. Backend APIs need only the endpoint, plus
   the redirect URIs. It changes only the Authgear project the user picks, and only after they approve the exact
   YAML change.
 - Otherwise, ask whether the user already has a client ID and endpoint. If not, give them the steps in
-  [setup-portal.md](references/setup-portal.md) and wait for the values.
+  [setup-portal.md](references/setup-portal.md) and wait for the client ID and endpoint. A client secret goes straight
+  from the Portal into the user's config, not to you.
 
 Register the redirect URI the framework reference uses (each lists the local default). Never invent a client ID or
 endpoint; use placeholders until the user gives real values.
