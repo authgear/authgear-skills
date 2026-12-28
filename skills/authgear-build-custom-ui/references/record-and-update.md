@@ -32,6 +32,7 @@
     "builtAt": "<ISO date>"
   }
   ```
+  Use the real choices: e.g. `framework` `"vue-spa"`; `deployTarget` `"vercel"`, or `"none"` for Build only.
 - `.authgear/flow-map.md`: for each flow, the step tree from the YAML
   (each step's JSON pointer, e.g. `/login_flows/0/steps/0/one_of/1/steps/0`), the
   screen it produces, the source file(s) that implement it, and the test file(s) that cover it. Also list the

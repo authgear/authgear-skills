@@ -2,8 +2,10 @@
 
 ## Deploy (step 8)
 
-If the user chose **Build only** (step 1b), don't deploy. Give the host requirements listed there, and tell them to set
-the project's Custom UI pages (below) once they've deployed.
+If the user chose **Build only** (step 1b), don't deploy. List what any host must provide,
+from `references/deploy/cloudflare.md`: SPA fallback to `index.html`, the security headers (CSP, `Referrer-Policy`,
+`frame-ancestors`), and Apple's `form_post` callback if Apple is used. Tell them to set the project's Custom UI pages
+(below) once they've deployed.
 
 Otherwise, follow the deploy reference (`references/deploy/cloudflare.md`, or for another platform the mapping agreed in
 step 1b). Before publishing, ask **one** AskUserQuestion call with these questions together, so the user answers once:

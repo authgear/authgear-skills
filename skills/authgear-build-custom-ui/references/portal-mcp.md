@@ -99,8 +99,8 @@ This changes only the `authgear.yaml` of the project the user picked, nothing on
      edit itself had to change.
    - Validation error: fix it only if it's in your change. If it points elsewhere, stop and tell the user.
    - A secret is needed: secrets can't be set through MCP. Send the user to the Portal for that setting.
-   - `custom ui is disallowed`: Custom UI isn't on their
-     plan; ask them to contact Authgear support.
+   - `custom ui is disallowed`: Custom UI isn't on their plan; ask them to contact Authgear support. Switching between
+     the project's pages and a client's own URI doesn't get around it.
 
 ## What the agent may change through MCP
 

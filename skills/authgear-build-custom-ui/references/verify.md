@@ -75,7 +75,7 @@ Credentials and secrets: real passwords, codes and tokens never enter the conver
   they say it's done. Don't read the field's value back or screenshot it unmasked.
 - If the browser has no window the user can reach, leave those steps to the manual checklist.
 
-Fix what the test finds and commit the fixes (see "Commit step by step"). For a manual test, give the user a short
+Fix what the test finds and commit the fixes (SKILL.md → Principles). For a manual test, give the user a short
 checklist covering the same points.
 
 When testing ends, close the tabs or browser that you opened (never the user's own), stop the dev server, and delete the browser tool's output from the project
