@@ -18,11 +18,12 @@ Through MCP, make only these changes:
 - On an existing client, edit `name`, `redirect_uris`, `post_logout_redirect_uris` or `issue_jwt_access_token`.
 - Delete a client, when the user asks for it by name ([Delete a client](#delete-a-client)).
 - Change login methods and 2FA, when the user asks ([Change login methods](#change-login-methods)).
+- Turn public signup off or on, when the user asks ([Turn public signup off or on](#turn-public-signup-off-or-on)).
 - Add a flow to `authentication_flow`, or edit one, when the user asks to change how people sign up, log in, reset
   their password or confirm their identity ([Change an authentication flow](#change-an-authentication-flow)).
 
 Never delete a whole flow: if it's named `default`, Authgear generates a replacement, so deleting it doesn't turn
-anything off. The user makes every other change in the Portal.
+anything off. To stop signups, turn public signup off instead. The user makes every other change in the Portal.
 
 ## Approve, apply, check
 
@@ -183,6 +184,25 @@ https://github.com/authgear/authgear-server):
   ```
   Leave it out only if the user says so after hearing who is locked out. The flow spec's `enrollment_allowed` isn't in
   the server's schema; don't use it.
+
+## Turn public signup off or on
+
+Set `authentication.public_signup_disabled` (default `false`;
+[docs](https://docs.authgear.com/authentication-and-access/authentication/disable-public-signup.md)):
+
+```yaml
+authentication:
+  public_signup_disabled: true
+```
+
+When you ask for approval, say what it does:
+
+- **Off (`true`):** nobody can create their own account in any app in the project, including through social login or a
+  signup flow the project defines. Existing users log in as before. New users are added in the Portal or through the
+  Admin API.
+- **On (`false`):** anyone who can reach the login page can create an account, in every app in the project.
+
+If the app has its own Sign up button, offer to remove it when signup is off.
 
 ## Change an authentication flow
 
